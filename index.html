@@ -1,27 +1,21 @@
 <!DOCTYPE html>
 <html lang="en">
-<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
-<script>
-  window.OneSignalDeferred = window.OneSignalDeferred || [];
-  OneSignalDeferred.push(async function(OneSignal) {
-    await OneSignal.init({
-      appId: "fe2f87f0-37d8-439f-9dd1-e2f240f3483c",
-      serviceWorkerPath: "/KAUH-PERT/push/onesignal/OneSignalSDKWorker.js",
-      serviceWorkerParam: { scope: "/KAUH-PERT/push/onesignal/" }
-    });
-  });
-</script>  
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <title>KAUH PERT</title>
-  <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#005632">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="KAUH PERT">
-  <link rel="apple-touch-icon" href="icon.png">
-  <link rel="icon" type="image/png" href="icon.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>KAUH PE CDS</title>
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+  <script>
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    OneSignalDeferred.push(async function(OneSignal) {
+      await OneSignal.init({
+        appId: "fe2f87f0-37d8-439f-9dd1-e2f240f3483c",
+        serviceWorkerPath: "/KAUH-PERT/push/onesignal/OneSignalSDKWorker.js",
+        serviceWorkerParam: { scope: "/KAUH-PERT/push/onesignal/" }
+      });
+    });
+  </script>
   <style>
     :root{--kd:#005632;--kg:#006B3F;--kl:#E8F4EE;--bg:#F3F6F4;--card:#fff;--tx:#1B2621;--mu:#5C6B64;--bd:#DCE5E0;--cr:#C62828;--crb:#FFEBEE;--hi:#E65100;--hib:#FFF3E0;--mo:#B27B00;--mob:#FFF8E1;--lo:#2E7D32;--lob:#E8F5E9;--r:14px}
     *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -29,12 +23,12 @@
     .splash-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background-color:var(--kd);background-image:linear-gradient(160deg,rgba(0,70,40,.88),rgba(0,42,24,.94)),url("https://drive.google.com/thumbnail?id=113d98BUjDvwU7ANDDrJwL8cmZFbpZK1P&sz=w1600");background-size:cover;background-position:center;position:fixed;inset:0;overflow-y:auto;z-index:200}
     .auth-card{width:100%;max-width:410px;background:rgba(255,255,255,.97);border-radius:20px;padding:26px 22px;box-shadow:0 18px 45px rgba(0,0,0,.35);text-align:center}
     .auth-logo{height:68px;max-width:180px;object-fit:contain;margin-bottom:10px}
-    .auth-title{margin:0;font-size:21px;font-weight:800;color:var(--kd)}
+    .auth-title{margin:0;font-size:20px;font-weight:800;color:var(--kd)}
     .auth-sub{margin:4px 0 18px;font-size:13px;color:var(--mu)}
-    .topbar{position:sticky;top:0;z-index:90;background:linear-gradient(135deg,var(--kd),var(--kg));color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 10px rgba(0,0,0,.14)}
+    .topbar{position:sticky;top:0;z-index:90;background:linear-gradient(135deg,var(--kd),var(--kg));color:#fff;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 10px rgba(0,0,0,.14)}
     .brand-left{display:flex;align-items:center;gap:10px;min-width:0}
     .brand-left img{height:36px;width:36px;object-fit:contain;background:#fff;border-radius:8px;padding:2px}
-    .brand-name{font-weight:800;font-size:15.5px;line-height:1.15}
+    .brand-name{font-weight:800;font-size:15px;line-height:1.15}
     .brand-role{font-size:11px;opacity:.92;background:rgba(255,255,255,.18);display:inline-block;padding:1px 7px;border-radius:99px;margin-top:2px}
     .icon-btn{background:rgba(255,255,255,.16);border:none;color:#fff;border-radius:10px;padding:8px 11px;font-size:13px;font-weight:600;cursor:pointer}
     .container{max-width:680px;margin:0 auto;padding:14px}
@@ -116,14 +110,14 @@
     .small-muted{font-size:12px;color:var(--mu)}
   </style>
 </head>
-<body>
-  <div id="loader" class="loader-overlay"><div class="spinner"></div><div id="loaderText">Loading KAUH PERT...</div></div>
+<body data-app-url="<?= appUrl ?>">
+  <div id="loader" class="loader-overlay"><div class="spinner"></div><div id="loaderText">Loading KAUH PE CDS...</div></div>
   <div id="toast" class="toast"></div>
 
   <div id="authScreen" class="splash-wrap">
     <div class="auth-card">
-      <img class="auth-logo" src="icon.png" alt="KAUH Logo">
-      <h1 class="auth-title">KAUH PERT</h1>
+      <img class="auth-logo" src="https://kauh-icu.github.io/KAUH-PERT/icon.png" alt="KAUH Logo">
+      <h1 class="auth-title">KAUH PE CDS</h1>
       <p class="auth-sub">King Abdulaziz University Hospital<br>Pulmonary Embolism Response Team</p>
       <div id="authStep1">
         <div class="field"><label for="loginEmail">Hospital Email</label><input type="email" id="loginEmail" placeholder="doctor@kau.edu.sa" autocomplete="email"></div>
@@ -145,7 +139,7 @@
 
   <div id="pendingScreen" class="splash-wrap hidden">
     <div class="auth-card">
-      <img class="auth-logo" src="icon.png" alt="KAUH Logo">
+      <img class="auth-logo" src="https://kauh-icu.github.io/KAUH-PERT/icon.png" alt="KAUH Logo">
       <h2 class="auth-title">Access Pending Approval</h2>
       <p class="auth-sub" id="pendingUserInfo"></p>
       <div class="sev-box sev-moderate" style="text-align:left;font-size:13.5px;">Your registration request has been sent to the KAUH ICU Admin. Patient charts remain locked until your role is approved.</div>
@@ -157,8 +151,8 @@
   <div id="appShell" class="hidden">
     <header class="topbar">
       <div class="brand-left">
-        <img src="icon.png" alt="KAUH">
-        <div><div class="brand-name">KAUH PERT</div><span class="brand-role" id="topRoleBadge">Clinician</span></div>
+        <img src="https://kauh-icu.github.io/KAUH-PERT/icon.png" alt="KAUH">
+        <div><div class="brand-name">KAUH PE CDS</div><span class="brand-role" id="topRoleBadge">Clinician</span></div>
       </div>
       <button type="button" class="icon-btn" onclick="loadAppData(true)">Sync</button>
     </header>
@@ -288,16 +282,12 @@
 
       <section id="tabProfile" class="tab-panel hidden">
         <div class="card"><div class="card-title">Clinician Account</div><div class="kv-grid" id="profileGrid"></div></div>
-        <div class="card">
-          <div class="card-title">Install KAUH PERT App</div>
-          <button type="button" id="installAppBtn" class="btn btn-primary hidden" style="margin-bottom:10px;" onclick="triggerInstall()">Install KAUH PERT on Phone</button>
-          <p class="small-muted" style="margin:0;"><strong>Android (Chrome):</strong> Tap menu &rarr; <strong>Install app</strong>.<br><br><strong>iPhone (Safari):</strong> Tap <strong>Share</strong> &rarr; <strong>Add to Home Screen</strong>.</p>
-        </div>
+        <div class="card"><div class="card-title">Add to Phone Home Screen</div><p class="small-muted" style="margin:0;"><strong>Android (Chrome):</strong> Menu &rarr; Add to Home screen.<br><br><strong>iPhone (Safari):</strong> Share &rarr; Add to Home Screen.</p></div>
         <div id="pushSetupBox" class="card hidden" style="border-left:4px solid #0B6E4F;">
-            <h3 style="margin:0 0 6px;">PERT Push Notifications</h3>
-            <p class="small-muted" style="margin:0 0 10px;">Receive instant, de-identified alerts on this device when a new PERT case is submitted. <strong>iPhone users:</strong> install KAUH PERT to your Home Screen first.</p>
-            <button type="button" class="btn-primary" onclick="enablePertPush()">Enable Push Alerts on This Device</button>
-          </div>
+          <h3 style="margin:0 0 6px;">PERT Push Notifications</h3>
+          <p class="small-muted" style="margin:0 0 10px;">Receive instant, de-identified alerts on this device when a new PERT case is submitted. <strong>iPhone users:</strong> install KAUH PERT to your Home Screen first.</p>
+          <button type="button" class="btn btn-primary" onclick="enablePertPush()">Enable Push Alerts on This Device</button>
+        </div>
         <button type="button" class="btn btn-danger" onclick="signOut()">Sign Out</button>
       </section>
     </main>
@@ -321,8 +311,7 @@
   </div>
 
 <script>
-var APP_URL = "https://script.google.com/macros/s/AKfycby6rpP60jNin3DQtSb4nBuq8mmtVhNNXaYj1T8lKZwG2IUirTCeo8fLaVxuHYXGAFUe/exec";
-
+var APP_URL = document.body.getAttribute("data-app-url") || "";
 var COMORBS = ["Diabetes","Hypertension","Morbid Obese","Heart Failure","History of PE/DVT","Bed ridden","Active or Recent Bleeding","Prior Stroke/ICH","Recent Surgery","Chronic Kidney Disease","Chronic Liver Disease"];
 var INTERVENTIONS = ["Anticoagulation Only (Oral DOAC)","Anticoagulation Only (LMWH)","Anticoagulation Only (IV UFH)","Systemic Thrombolysis (Full Dose)","Systemic Thrombolysis (Half / Reduced Dose)","Catheter-Directed Thrombolysis / Thrombectomy","Surgical Pulmonary Embolectomy","VA-ECMO + Reperfusion","IVC Filter Placement","Supportive / Conservative Management","Other (Specify in Notes)"];
 var PERT_STATUSES = ["Decision Reached","Under Discussion","Pending Review","Not Required"];
@@ -337,11 +326,11 @@ var STATE = {
   token:"", pendingEmail:"", isNewUser:false, user:null,
   assessments:[], media:[], opinions:[], modalMedia:[],
   selectedComorbs:{},
-  presentation:"Symptomatic PE", attribution:"Yes / Suspected", yn:{History_Cancer:"No",Chronic_Cardiopulmonary:"No",RV_Dilation_Echo:"No",Elevated_Troponin:"No",Cardiopulmonary_Arrest:"No"},
+  presentation:"Symptomatic PE", attribution:"Yes / Suspected",
+  yn:{History_Cancer:"No",Chronic_Cardiopulmonary:"No",RV_Dilation_Echo:"No",Elevated_Troponin:"No",Cardiopulmonary_Arrest:"No"},
   pertToggle:"No", pertManual:false, pertFilter:"active", modalId:null, modalMode:"readonly"
 };
 var toastTimer = null;
-var deferredPrompt = null;
 
 function $(id) { return document.getElementById(id); }
 function esc(s) {
@@ -355,46 +344,42 @@ function showToast(m) {
   var el = $("toast"); el.textContent = m; el.style.display = "block";
   clearTimeout(toastTimer); toastTimer = setTimeout(function(){ el.style.display = "none"; }, 4200);
 }
-function saveToken(t) { STATE.token = t || ""; try { localStorage.setItem("kauh_pert_token", STATE.token); } catch(e){} }
-function readToken() { try { return localStorage.getItem("kauh_pert_token") || ""; } catch(e){ return ""; } }
+function saveToken(t) { STATE.token = t || ""; try { localStorage.setItem("kauh_pe_token", STATE.token); } catch(e){} }
+function readToken() { try { return localStorage.getItem("kauh_pe_token") || ""; } catch(e){ return ""; } }
 window.onerror = function(m) { hideLoader(); showToast("App error: " + m); };
 
-window.addEventListener("beforeinstallprompt", function(e) {
-  e.preventDefault();
-  deferredPrompt = e;
-  var btn = $("installAppBtn");
-  if (btn) btn.classList.remove("hidden");
-});
-
-function triggerInstall() {
-  if (!deferredPrompt) { showToast("Tap your browser menu and select Install app or Add to Home Screen."); return; }
-  deferredPrompt.prompt();
-  deferredPrompt.userChoice.then(function() {
-    deferredPrompt = null;
-    var btn = $("installAppBtn");
-    if (btn) btn.classList.add("hidden");
-  });
+function runNative(act, a, ok, err) {
+  try {
+    var r = google.script.run.withSuccessHandler(ok).withFailureHandler(err);
+    if (a.length === 0) r[act]();
+    else if (a.length === 1) r[act](a[0]);
+    else if (a.length === 2) r[act](a[0], a[1]);
+    else if (a.length === 3) r[act](a[0], a[1], a[2]);
+    else r[act](a[0], a[1], a[2], a[3]);
+  } catch (e) { err(e); }
 }
 
 function callServer(act, args, ok, err) {
-  if (!APP_URL || APP_URL.indexOf("PASTE_YOUR") !== -1 || APP_URL.indexOf("/exec") === -1) {
-    err(new Error("Paste your Apps Script /exec URL into APP_URL in index.html first."));
+  var a = args || [];
+  var proto = "https:" + "/" + "/";
+  if (APP_URL && APP_URL.indexOf(proto) === 0 && APP_URL.indexOf("/exec") !== -1 && typeof fetch === "function") {
+    fetch(APP_URL, {
+      method:"POST", redirect:"follow", credentials:"omit",
+      headers:{"Content-Type":"text/plain;charset=utf-8"},
+      body:JSON.stringify({action:act, args:a})
+    }).then(function(r){ return r.text(); }).then(function(txt){
+      var d;
+      try { d = JSON.parse(txt); } catch (e) {
+        if (txt.indexOf("accounts.google.com") !== -1 || txt.indexOf("ServiceLogin") !== -1) {
+          err(new Error("In Deploy -> Manage deployments, set Who has access to Anyone."));
+        } else { err(new Error("Unexpected server response.")); }
+        return;
+      }
+      ok(d);
+    }).catch(function(){ runNative(act, a, ok, err); });
     return;
   }
-  fetch(APP_URL, {
-    method:"POST", redirect:"follow", credentials:"omit",
-    headers:{"Content-Type":"text/plain;charset=utf-8"},
-    body:JSON.stringify({action:act, args:args || []})
-  }).then(function(r){ return r.text(); }).then(function(txt){
-    var d;
-    try { d = JSON.parse(txt); } catch (e) {
-      if (txt.indexOf("accounts.google.com") !== -1 || txt.indexOf("ServiceLogin") !== -1) {
-        err(new Error("In Apps Script Deploy -> Manage deployments, set Who has access to Anyone."));
-      } else { err(new Error("Unexpected server response.")); }
-      return;
-    }
-    ok(d);
-  }).catch(function(){ err(new Error("Connection failed. Check internet and your /exec URL.")); });
+  runNative(act, a, ok, err);
 }
 
 function buildComorbChips() {
@@ -408,6 +393,7 @@ function toggleComorb(el, i) {
   var name = COMORBS[i];
   if (STATE.selectedComorbs[name]) { delete STATE.selectedComorbs[name]; el.classList.remove("selected"); }
   else { STATE.selectedComorbs[name] = true; el.classList.add("selected"); }
+  updateLiveCalc();
 }
 
 function buildYnButtons() {
@@ -473,11 +459,11 @@ function signOut() {
 }
 
 function loadAppData(msg) {
-  showLoader("Syncing KAUH PERT Database...");
+  showLoader("Syncing KAUH PE Database...");
   callServer("waGetAppData", [STATE.token], function(res) {
     hideLoader();
     if (!res || !res.ok) { if (res && res.unauth) { signOut(); return; } showToast((res && res.error) || "Failed to sync."); return; }
-    STATE.user = res.user; STATE.assessments = res.assessments || []; STATE.media = res.media || []; STATE.opinions = res.opinions || []; initPertPushUI();
+    STATE.user = res.user; initPertPushUI(); STATE.assessments = res.assessments || []; STATE.media = res.media || []; STATE.opinions = res.opinions || [];
     $("authScreen").classList.add("hidden");
     if (STATE.user.role === "Pending") {
       $("appShell").classList.add("hidden"); $("pendingScreen").classList.remove("hidden");
@@ -538,7 +524,7 @@ function computePE() {
   var arrestFlag = STATE.yn.Cardiopulmonary_Arrest === "Yes";
 
   var isAnyO2 = o2.toLowerCase().indexOf("room air") === -1;
-  var isHighFlow = o2.indexOf("High-Flow") !== -1 || o2.indexOf(">6") !== -1 || o2.indexOf("NRB") !== -1;
+  var isHighFlow = o2.indexOf("High-Flow") !== -1 || o2.indexOf("> 6") !== -1 || o2.indexOf(">6") !== -1 || o2.indexOf("NRB") !== -1;
   var isVent = o2.indexOf("NIV") !== -1 || o2.indexOf("Vent") !== -1;
 
   var hasHypoperf = (hypoperfSel === "Yes") || (lactate > 2.0);
@@ -566,69 +552,87 @@ function computePE() {
   });
   var bleedNote = highBleed ? " ⚠️ HIGH BLEEDING RISK: Systemic lysis may be contraindicated; review non-lytic options with PERT." : "";
 
-  var cat = "", tier = "tier-c", plan = "", autoPert = false;
+  var cat = "", severity = "moderate", badge = "CATEGORY C", plan = "", autoPert = false;
 
   if (!isConfounded && isE2) {
+    badge = "CATEGORY E2" + (isVent ? "-R" : "");
     cat = "Category E2" + (isVent ? "-R" : "") + " (Refractory Shock / Cardiac Arrest)";
-    tier = "tier-e"; autoPert = true;
+    severity = "critical"; autoPert = true;
     plan = "Hospitalize (ICU). LMWH or UFH; vasopressor/inotrope (COR 1); systemic lysis if acceptable bleeding risk (COR 2a); VA-ECMO (COR 2a). Activate PERT (COR 1)." + bleedNote;
   } else if (!isConfounded && isE1) {
+    badge = "CATEGORY E1" + (isVent ? "-R" : "");
     cat = "Category E1" + (isVent ? "-R" : "") + " (Cardiogenic Shock / Persistent Hypotension)";
-    tier = "tier-e"; autoPert = true;
+    severity = "critical"; autoPert = true;
     plan = "Hospitalize (ICU). LMWH preferred over UFH (COR 1); vasopressor/inotrope (COR 1); systemic lysis, CDL, MT, or surgical embolectomy reasonable (COR 2a). Activate PERT (COR 1)." + bleedNote;
   } else if (!isConfounded && hasHypoperf) {
+    badge = "CATEGORY D2" + ((isHighFlow || isVent) ? "-R" : "");
     cat = "Category D2" + ((isHighFlow || isVent) ? "-R" : "") + " (Incipient Cardiopulmonary Failure — Normotensive Shock)";
-    tier = "tier-d"; autoPert = true;
+    severity = "critical"; autoPert = true;
     plan = "Hospitalize (ICU/HDU — KAUH policy). LMWH preferred over UFH (COR 1); evaluate for normotensive shock (COR 2a); vasopressor/inotrope if needed (COR 1); advanced therapy may be considered if acceptable bleeding risk (COR 2b). Activate PERT (COR 1)." + bleedNote;
   } else if (!isConfounded && isD1) {
+    badge = "CATEGORY D1" + ((isHighFlow || isVent) ? "-R" : "");
     cat = "Category D1" + ((isHighFlow || isVent) ? "-R" : "") + " (Incipient Cardiopulmonary Failure — Transient Hypotension)";
-    tier = "tier-d"; autoPert = true;
+    severity = "critical"; autoPert = true;
     plan = "Hospitalize (ICU/HDU — KAUH policy). LMWH preferred over UFH (COR 1); advanced therapy (systemic lysis, CDL, or MT) may be considered if acceptable bleeding risk (COR 2b). Activate PERT (COR 1)." + bleedNote;
   } else {
     var cR = ((spo2 > 0 && spo2 < 90) || rr >= 30 || isAnyO2) ? "-R" : "";
     var confTag = isConfounded ? " [KAUH Local Rule: ICU Confounded]" : "";
 
     if (STATE.presentation === "Incidental / Asymptomatic" && !hasInstability && spesi === 0 && !rv && !trop) {
+      badge = "CATEGORY A";
       cat = "Category A (Subclinical / Incidental PE)";
-      tier = "tier-a"; autoPert = false;
+      severity = "low"; autoPert = false;
       plan = "Oral DOAC if anticoagulation indicated (COR 1). Systemic lysis not recommended (COR 3 Harm).";
     } else if (spesi >= 1 || rv || trop || isConfounded) {
-      tier = "tier-c"; autoPert = true;
+      autoPert = true;
       var lowSpesiWarn = (spesi === 0 && (rv || trop)) ? " Upgraded from B due to RV/Troponin abnormality (not suitable for early discharge)." : "";
       if (rv && trop) {
+        badge = "CATEGORY C3" + cR;
+        severity = "high";
         cat = "Category C3" + cR + " (Elevated Severity — RV+, Trop+)" + confTag;
         plan = "Hospitalize (ICU/HDU — KAUH policy). LMWH preferred over UFH (COR 1). Systemic lysis, CDL, or MT may be considered in selected cases if bleeding risk acceptable (COR 2b); surgery not beneficial. Activate PERT (COR 1)." + lowSpesiWarn + bleedNote;
       } else if (rv || trop) {
+        badge = "CATEGORY C2" + cR;
+        severity = "high";
         cat = "Category C2" + cR + " (Elevated Severity — " + (rv ? "RV+" : "Trop+") + ")" + confTag;
         plan = "Hospitalize. LMWH preferred over UFH (COR 1). CDL or MT may be considered (COR 2b); systemic lysis not recommended (COR 3 Harm). Activate PERT (COR 1)." + lowSpesiWarn + bleedNote;
       } else {
+        badge = "CATEGORY C1" + cR;
+        severity = "moderate";
         cat = "Category C1" + cR + " (Elevated Severity — RV-, Trop-)" + confTag;
         plan = "Hospitalize. LMWH preferred over UFH (COR 1). Systemic lysis not recommended (COR 3 Harm). Activate PERT (COR 1)." + bleedNote;
       }
     } else {
-      tier = "tier-b"; autoPert = false;
+      severity = "low"; autoPert = false;
       if (clot === "Subsegmental Only") {
+        badge = "CATEGORY B1";
         cat = "Category B1 (Low Severity — Subsegmental PE)";
       } else {
+        badge = "CATEGORY B2";
         cat = "Category B2 (Low Severity — Non-Subsegmental PE)";
       }
       plan = "Consider early discharge / outpatient treatment if no other hospitalization criteria. Oral DOAC recommended over VKA (COR 1). Systemic lysis not recommended (COR 3 Harm).";
     }
   }
 
-  return { spesi: spesi, category: cat, tier: tier, plan: plan, autoPert: autoPert, hasInstability: hasInstability };
+  return { sPESI: spesi, spesi: spesi, severity: severity, badge: badge, category: cat, plan: plan, autoPert: autoPert, hasInstability: hasInstability };
 }
+
 function updateLiveCalc() {
   var c = computePE(), b = $("liveCalcBox");
-  b.className = "sev-box sev-" + c.severity;
-  b.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;"><span class="pill pill-' + c.severity + '">' + esc(c.badge) + '</span><strong>sPESI Score: ' + c.sPESI + '</strong></div><div style="font-weight:800;font-size:15.5px;margin-bottom:6px;">' + esc(c.category) + '</div><div style="font-size:13.5px;">' + esc(c.plan) + '</div>';
-  if (!STATE.pertManual) { STATE.pertToggle = c.autoPert ? "Yes" : "No";
+  if ($("attrBox")) $("attrBox").classList.toggle("hidden", !c.hasInstability);
+  if (b) {
+    b.className = "sev-box sev-" + c.severity;
+    b.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;"><span class="pill pill-' + c.severity + '">' + esc(c.badge) + '</span><strong>sPESI Score: ' + c.sPESI + '</strong></div><div style="font-weight:800;font-size:15.5px;margin-bottom:6px;">' + esc(c.category) + '</div><div style="font-size:13.5px;">' + esc(c.plan) + '</div>';
+  }
+  if (!STATE.pertManual) applyPertUI(c.autoPert ? "Yes" : "No");
 }
+
 function setPertToggle(v) { STATE.pertManual = true; applyPertUI(v); }
 function applyPertUI(v) {
   STATE.pertToggle = v;
-  $("btnPertYes").className = "yn-btn" + (v === "Yes" ? " active-danger" : "");
-  $("btnPertNo").className = "yn-btn" + (v === "No" ? " active-no" : "");
+  if ($("btnPertYes")) $("btnPertYes").className = "yn-btn" + (v === "Yes" ? " active-danger" : "");
+  if ($("btnPertNo")) $("btnPertNo").className = "yn-btn" + (v === "No" ? " active-no" : "");
 }
 
 function goWizard(step) {
@@ -678,9 +682,10 @@ function submitAssessment() {
       Hemodynamic_Status:$("fHemo").value,
       Hypoperfusion_Signs:$("fHypoperf").value,
       Serum_Lactate:$("fLactate").value,
-      Symptomatic:STATE.presentation, PE_Attribution:STATE.attribution, History_Cancer:STATE.yn.History_Cancer, Chronic_Cardiopulmonary:STATE.yn.Chronic_Cardiopulmonary,
+      Symptomatic:STATE.presentation, Clinical_Presentation:STATE.presentation, PE_Attribution:STATE.attribution,
+      History_Cancer:STATE.yn.History_Cancer, Chronic_Cardiopulmonary:STATE.yn.Chronic_Cardiopulmonary,
       RV_Dilation_Echo:STATE.yn.RV_Dilation_Echo, Elevated_Troponin:STATE.yn.Elevated_Troponin, Cardiopulmonary_Arrest:STATE.yn.Cardiopulmonary_Arrest,
-      Activate_PERT:STATE.pertToggle, media:mediaPayload
+      Activate_PERT:STATE.pertToggle, PERT_Activation:STATE.pertToggle, media:mediaPayload
     };
     callServer("waSubmitAssessment", [STATE.token, form], function(res) {
       hideLoader();
@@ -692,19 +697,18 @@ function submitAssessment() {
 }
 
 function resetWizard() {
-  var ids = ["fMrn","fAge","fNotes","fHr","fSbp","fSpo2","fRr","fLactate","fMediaCaption"];
-  ids.forEach(function(id){ if($(id)) $(id).value = ""; });
+  var ids = ["fMrn","fAge","fComorbNotes","fHr","fSbp","fSpo2","fRr","fLactate","fMediaFile","fMediaCaption"];
+  ids.forEach(function(id){ if ($(id)) $(id).value = ""; });
   if ($("fO2")) $("fO2").value = "Room Air";
   if ($("fClot")) $("fClot").value = "Segmental / Proximal";
   if ($("fHemo")) $("fHemo").value = "Stable";
   if ($("fHypoperf")) $("fHypoperf").value = "No";
-  for (var i = 0; i < ids.length; i++) $(ids[i]).value = "";
   STATE.selectedComorbs = {};
   var cs = document.querySelectorAll("#comorbChips .chip"); for (var j = 0; j < cs.length; j++) cs[j].classList.remove("selected");
   STATE.yn = {History_Cancer:"No",Chronic_Cardiopulmonary:"No",RV_Dilation_Echo:"No",Elevated_Troponin:"No",Cardiopulmonary_Arrest:"No"};
   STATE.pertManual = false;
   setPresentation("Symptomatic PE"); setAttribution("Yes / Suspected");
-  STATE.pertManual = false; buildYnButtons(); goWizard(1);
+  buildYnButtons(); goWizard(1);
 }
 
 function stPill(st) {
@@ -770,6 +774,7 @@ function initPertPushUI() {
     });
   }
 }
+
 function enablePertPush() {
   window.OneSignalDeferred = window.OneSignalDeferred || [];
   OneSignalDeferred.push(async function(OneSignal) {
@@ -778,13 +783,14 @@ function enablePertPush() {
         await OneSignal.login(STATE.user.email.toLowerCase());
       }
       await OneSignal.Notifications.requestPermission();
-      toast("Push alerts enabled for this device!");
+      showToast("Push alerts enabled for this device!");
     } catch (e) {
-      toast("Could not enable push. On iPhone, open from Home Screen first.");
+      showToast("Could not enable push. On iPhone, open from Home Screen first.");
     }
   });
 }
-  function openCaseModal(id, mode) {
+
+function openCaseModal(id, mode) {
   var a = null, i;
   for (i = 0; i < STATE.assessments.length; i++) if (STATE.assessments[i].Assessment_ID === id) { a = STATE.assessments[i]; break; }
   if (!a) return;
@@ -802,12 +808,13 @@ function enablePertPush() {
 
   var h = '<div class="sev-box sev-' + a.calc.severity + '"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;"><span class="pill pill-' + a.calc.severity + '">' + esc(a.calc.badge) + '</span><strong>sPESI: ' + a.calc.sPESI + '</strong></div><div style="font-weight:800;font-size:15px;margin-bottom:5px;">' + esc(a.calc.category) + '</div><div style="font-size:13.5px;">' + esc(a.calc.plan) + '</div></div>';
   h += '<div class="card"><div class="card-title">Clinical Summary (Read-Only)</div><div class="kv-grid">' +
-    kv("Age", a.Age + " yrs") + kv("Heart Rate", a.Heart_Rate + " bpm") + kv("Systolic BP", a.Systolic_BP + " mmHg") + kv("SpO2", a.SpO2_Percent + "%") + 
-    kv("Resp. Rate", (a.Respiratory_Rate || "-") + " /min") + kv("O2 Support", a.O2_Support || "Room Air") +
-    kv("RV Dilation", a.RV_Dilation_Echo) + kv("Elevated Troponin", a.Elevated_Troponin) + kv("Serum Lactate", a.Serum_Lactate ? a.Serum_Lactate + " mmol/L" : "-") +
+    kv("Age", a.Age + " yrs") + kv("Heart Rate", a.Heart_Rate + " bpm") + kv("Systolic BP", a.Systolic_BP + " mmHg") + kv("SpO2", a.SpO2_Percent + "%") + kv("Resp. Rate", (a.Respiratory_Rate || "-") + " /min") + kv("O2 Support", a.O2_Support || "Room Air") +
+    kv("RV Dilation", a.RV_Dilation_Echo) + kv("Elevated Troponin", a.Elevated_Troponin) +
+    kv("Serum Lactate", a.Serum_Lactate ? a.Serum_Lactate + " mmol/L" : "-") +
     kv("Clot Location", a.Clot_Location || "-") +
     kv("Hemodynamics", a.Hemodynamic_Status || "-") +
-    kv("Hypoperfusion", a.Hypoperfusion_Signs || "-") +kv("Arrest / Shock", a.Cardiopulmonary_Arrest) +
+    kv("Hypoperfusion", a.Hypoperfusion_Signs || "-") +
+    kv("Arrest / Shock", a.Cardiopulmonary_Arrest) +
     kv("Presentation", a.Symptomatic) + kv("PE Attribution", a.PE_Attribution || "Yes / Suspected") + kv("History of Cancer", a.History_Cancer) + kv("Cardiopulmonary Dis.", a.Chronic_Cardiopulmonary) +
     '</div><div class="kv-item" style="margin-top:8px;"><div class="kv-label">Comorbidities</div><div class="kv-val">' + esc(a.Comorbidities || "None recorded") + '</div>' +
     (a.Comorbidities_Notes ? '<div class="small-muted" style="margin-top:4px;">Notes: ' + esc(a.Comorbidities_Notes) + '</div>' : '') + '</div></div>';
@@ -887,10 +894,9 @@ function closeCase(id) {
 function initKauh() {
   buildComorbChips(); buildYnButtons();
   var t = readToken(); if (t) { STATE.token = t; loadAppData(false); }
-  if ("serviceWorker" in navigator) { navigator.serviceWorker.register("sw.js").catch(function(){}); }
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initKauh); else initKauh();
 </script>
 </body>
-<!-- END OF KAUH PERT -->
+<!-- END OF KAUH PE CDS -->
 </html>
