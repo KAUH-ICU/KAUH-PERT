@@ -1,5 +1,16 @@
 <!DOCTYPE html>
 <html lang="en">
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<script>
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  OneSignalDeferred.push(async function(OneSignal) {
+    await OneSignal.init({
+      appId: "fe2f87f0-37d8-439f-9dd1-e2f240f3483c",
+      serviceWorkerPath: "/KAUH-PERT/push/onesignal/OneSignalSDKWorker.js",
+      serviceWorkerParam: { scope: "/KAUH-PERT/push/onesignal/" }
+    });
+  });
+</script>  
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -199,6 +210,33 @@
           </div>
           <p class="small-muted" style="margin:0 0 12px;">For stable patients, confirm CTPA/Echo RV status and Troponin before submitting. Unstable (Cat D/E) cases may be submitted immediately.</p>
           <div id="ynContainer"></div>
+          <div class="field" style="margin-top:10px;">
+            <label for="fClot">Clot Location (CTPA)</label>
+            <select id="fClot" onchange="updateLiveCalc()">
+              <option value="Segmental / Proximal">Segmental or More Proximal (or Unknown)</option>
+              <option value="Subsegmental Only">Subsegmental Only</option>
+            </select>
+          </div>
+          <div class="field" style="margin-top:10px;">
+            <label for="fHemo">Hemodynamic / Shock Status</label>
+            <select id="fHemo" onchange="updateLiveCalc()">
+              <option value="Stable">Stable (No Hypotension)</option>
+              <option value="Transient Hypotension">Transient / Fluid-Responsive Hypotension (D1)</option>
+              <option value="Persistent Shock">Persistent / Recurrent Hypotension with Shock (E1)</option>
+              <option value="Refractory Shock / Arrest">Refractory Cardiogenic Shock or Cardiac Arrest (E2)</option>
+            </select>
+          </div>
+          <div class="field" style="margin-top:10px;">
+            <label for="fHypoperf">End-Organ Hypoperfusion Signs (AKI / Oliguria / Altered Mental Status / MAP &lt; 60)</label>
+            <select id="fHypoperf" onchange="updateLiveCalc()">
+              <option value="No">No</option>
+              <option value="Yes">Yes</option>
+            </select>
+          </div>
+          <div class="field" style="margin-top:10px;">
+            <label for="fLactate">Serum Lactate (mmol/L) <span class="small-muted">(&gt; 2.0 flags hypoperfusion / D2)</span></label>
+            <input type="number" step="0.1" id="fLactate" placeholder="e.g. 2.4" inputmode="decimal" oninput="updateLiveCalc()">
+          </div>
           <div class="grid-2" style="margin-top:14px;">
             <button type="button" class="btn btn-secondary" onclick="goWizard(1)">&larr; Back</button>
             <button type="button" class="btn btn-primary" onclick="goWizard(3)">Next: Risk &amp; Plan &rarr;</button>
@@ -255,6 +293,11 @@
           <button type="button" id="installAppBtn" class="btn btn-primary hidden" style="margin-bottom:10px;" onclick="triggerInstall()">Install KAUH PERT on Phone</button>
           <p class="small-muted" style="margin:0;"><strong>Android (Chrome):</strong> Tap menu &rarr; <strong>Install app</strong>.<br><br><strong>iPhone (Safari):</strong> Tap <strong>Share</strong> &rarr; <strong>Add to Home Screen</strong>.</p>
         </div>
+        <div id="pushSetupBox" class="card hidden" style="border-left:4px solid #0B6E4F;">
+            <h3 style="margin:0 0 6px;">PERT Push Notifications</h3>
+            <p class="small-muted" style="margin:0 0 10px;">Receive instant, de-identified alerts on this device when a new PERT case is submitted. <strong>iPhone users:</strong> install KAUH PERT to your Home Screen first.</p>
+            <button type="button" class="btn-primary" onclick="enablePertPush()">Enable Push Alerts on This Device</button>
+          </div>
         <button type="button" class="btn btn-danger" onclick="signOut()">Sign Out</button>
       </section>
     </main>
@@ -434,7 +477,7 @@ function loadAppData(msg) {
   callServer("waGetAppData", [STATE.token], function(res) {
     hideLoader();
     if (!res || !res.ok) { if (res && res.unauth) { signOut(); return; } showToast((res && res.error) || "Failed to sync."); return; }
-    STATE.user = res.user; STATE.assessments = res.assessments || []; STATE.media = res.media || []; STATE.opinions = res.opinions || [];
+    STATE.user = res.user; STATE.assessments = res.assessments || []; STATE.media = res.media || []; STATE.opinions = res.opinions || []; initPertPushUI();
     $("authScreen").classList.add("hidden");
     if (STATE.user.role === "Pending") {
       $("appShell").classList.add("hidden"); $("pendingScreen").classList.remove("hidden");
@@ -477,61 +520,109 @@ function setAttribution(val) {
 }
 
 function computePE() {
-  var age = Number($("fAge").value) || 0, hr = Number($("fHr").value) || 0, sbp = Number($("fSbp").value) || 0, spo2 = Number($("fSpo2").value) || 0;
-  var rr = Number($("fRr").value) || 0, o2 = $("fO2").value || "Room Air";
-  var sPESI = (age > 80 ? 1 : 0) + (STATE.yn.History_Cancer === "Yes" ? 1 : 0) + (STATE.yn.Chronic_Cardiopulmonary === "Yes" ? 1 : 0) + (hr >= 110 ? 1 : 0) + (sbp > 0 && sbp < 100 ? 1 : 0) + (spo2 > 0 && spo2 < 90 ? 1 : 0);
-  var rv = STATE.yn.RV_Dilation_Echo === "Yes", trop = STATE.yn.Elevated_Troponin === "Yes", arrest = STATE.yn.Cardiopulmonary_Arrest === "Yes";
+  var age = Number($("fAge").value) || 0;
+  var hr = Number($("fHr").value) || 0;
+  var sbp = Number($("fSbp").value) || 0;
+  var spo2 = Number($("fSpo2").value) || 0;
+  var rr = Number($("fRr").value) || 0;
+  var o2 = $("fO2").value || "Room Air";
+  var clot = $("fClot") ? $("fClot").value : "Segmental / Proximal";
+  var hemo = $("fHemo") ? $("fHemo").value : "Stable";
+  var hypoperfSel = $("fHypoperf") ? $("fHypoperf").value : "No";
+  var lactate = ($("fLactate") && $("fLactate").value !== "") ? Number($("fLactate").value) : 0;
 
-  var isNiv = o2 === "NIV / Mechanical Ventilation";
-  var isHighO2 = o2 === "High-Flow O2 (> 6 L/min / NRB)";
-  var isLowO2 = o2 === "Low-Flow O2 (<= 6 L/min)";
-  var isUnstable = arrest || (sbp > 0 && sbp < 90) || (spo2 > 0 && spo2 < 90) || o2 !== "Room Air";
+  var cancer = STATE.yn.History_Cancer === "Yes";
+  var cpd = STATE.yn.Chronic_Cardiopulmonary === "Yes";
+  var rv = STATE.yn.RV_Dilation_Echo === "Yes";
+  var trop = STATE.yn.Elevated_Troponin === "Yes";
+  var arrestFlag = STATE.yn.Cardiopulmonary_Arrest === "Yes";
 
-  var attrEl = $("attrBox");
-  if (attrEl) {
-    if (isUnstable) attrEl.classList.remove("hidden");
-    else attrEl.classList.add("hidden");
+  var isAnyO2 = o2.toLowerCase().indexOf("room air") === -1;
+  var isHighFlow = o2.indexOf("High-Flow") !== -1 || o2.indexOf(">6") !== -1 || o2.indexOf("NRB") !== -1;
+  var isVent = o2.indexOf("NIV") !== -1 || o2.indexOf("Vent") !== -1;
+
+  var hasHypoperf = (hypoperfSel === "Yes") || (lactate > 2.0);
+  var isE2 = (hemo === "Refractory Shock / Arrest") || arrestFlag;
+  var isE1 = (hemo === "Persistent Shock");
+  var isD1 = (hemo === "Transient Hypotension") || (sbp > 0 && sbp < 90);
+  var hasInstability = isE2 || isE1 || isD1 || hasHypoperf;
+
+  var isConfounded = hasInstability && (STATE.attribution.indexOf("No") === 0);
+
+  // sPESI
+  var spesi = 0;
+  if (age > 80) spesi++;
+  if (cancer) spesi++;
+  if (cpd) spesi++;
+  if (hr >= 110) spesi++;
+  if (sbp > 0 && sbp < 100) spesi++;
+  if (spo2 > 0 && spo2 < 90) spesi++;
+
+  // Bleeding risk check from comorbidity chips
+  var cKeys = Object.keys(STATE.selectedComorbs || {});
+  var highBleed = cKeys.some(function(k) {
+    var s = k.toLowerCase();
+    return STATE.selectedComorbs[k] && (s.indexOf("bleed") !== -1 || s.indexOf("stroke") !== -1 || s.indexOf("ich") !== -1 || s.indexOf("surgery") !== -1);
+  });
+  var bleedNote = highBleed ? " ⚠️ HIGH BLEEDING RISK: Systemic lysis may be contraindicated; review non-lytic options with PERT." : "";
+
+  var cat = "", tier = "tier-c", plan = "", autoPert = false;
+
+  if (!isConfounded && isE2) {
+    cat = "Category E2" + (isVent ? "-R" : "") + " (Refractory Shock / Cardiac Arrest)";
+    tier = "tier-e"; autoPert = true;
+    plan = "Hospitalize (ICU). LMWH or UFH; vasopressor/inotrope (COR 1); systemic lysis if acceptable bleeding risk (COR 2a); VA-ECMO (COR 2a). Activate PERT (COR 1)." + bleedNote;
+  } else if (!isConfounded && isE1) {
+    cat = "Category E1" + (isVent ? "-R" : "") + " (Cardiogenic Shock / Persistent Hypotension)";
+    tier = "tier-e"; autoPert = true;
+    plan = "Hospitalize (ICU). LMWH preferred over UFH (COR 1); vasopressor/inotrope (COR 1); systemic lysis, CDL, MT, or surgical embolectomy reasonable (COR 2a). Activate PERT (COR 1)." + bleedNote;
+  } else if (!isConfounded && hasHypoperf) {
+    cat = "Category D2" + ((isHighFlow || isVent) ? "-R" : "") + " (Incipient Cardiopulmonary Failure — Normotensive Shock)";
+    tier = "tier-d"; autoPert = true;
+    plan = "Hospitalize (ICU/HDU — KAUH policy). LMWH preferred over UFH (COR 1); evaluate for normotensive shock (COR 2a); vasopressor/inotrope if needed (COR 1); advanced therapy may be considered if acceptable bleeding risk (COR 2b). Activate PERT (COR 1)." + bleedNote;
+  } else if (!isConfounded && isD1) {
+    cat = "Category D1" + ((isHighFlow || isVent) ? "-R" : "") + " (Incipient Cardiopulmonary Failure — Transient Hypotension)";
+    tier = "tier-d"; autoPert = true;
+    plan = "Hospitalize (ICU/HDU — KAUH policy). LMWH preferred over UFH (COR 1); advanced therapy (systemic lysis, CDL, or MT) may be considered if acceptable bleeding risk (COR 2b). Activate PERT (COR 1)." + bleedNote;
+  } else {
+    var cR = ((spo2 > 0 && spo2 < 90) || rr >= 30 || isAnyO2) ? "-R" : "";
+    var confTag = isConfounded ? " [KAUH Local Rule: ICU Confounded]" : "";
+
+    if (STATE.presentation === "Incidental / Asymptomatic" && !hasInstability && spesi === 0 && !rv && !trop) {
+      cat = "Category A (Subclinical / Incidental PE)";
+      tier = "tier-a"; autoPert = false;
+      plan = "Oral DOAC if anticoagulation indicated (COR 1). Systemic lysis not recommended (COR 3 Harm).";
+    } else if (spesi >= 1 || rv || trop || isConfounded) {
+      tier = "tier-c"; autoPert = true;
+      var lowSpesiWarn = (spesi === 0 && (rv || trop)) ? " Upgraded from B due to RV/Troponin abnormality (not suitable for early discharge)." : "";
+      if (rv && trop) {
+        cat = "Category C3" + cR + " (Elevated Severity — RV+, Trop+)" + confTag;
+        plan = "Hospitalize (ICU/HDU — KAUH policy). LMWH preferred over UFH (COR 1). Systemic lysis, CDL, or MT may be considered in selected cases if bleeding risk acceptable (COR 2b); surgery not beneficial. Activate PERT (COR 1)." + lowSpesiWarn + bleedNote;
+      } else if (rv || trop) {
+        cat = "Category C2" + cR + " (Elevated Severity — " + (rv ? "RV+" : "Trop+") + ")" + confTag;
+        plan = "Hospitalize. LMWH preferred over UFH (COR 1). CDL or MT may be considered (COR 2b); systemic lysis not recommended (COR 3 Harm). Activate PERT (COR 1)." + lowSpesiWarn + bleedNote;
+      } else {
+        cat = "Category C1" + cR + " (Elevated Severity — RV-, Trop-)" + confTag;
+        plan = "Hospitalize. LMWH preferred over UFH (COR 1). Systemic lysis not recommended (COR 3 Harm). Activate PERT (COR 1)." + bleedNote;
+      }
+    } else {
+      tier = "tier-b"; autoPert = false;
+      if (clot === "Subsegmental Only") {
+        cat = "Category B1 (Low Severity — Subsegmental PE)";
+      } else {
+        cat = "Category B2 (Low Severity — Non-Subsegmental PE)";
+      }
+      plan = "Consider early discharge / outpatient treatment if no other hospitalization criteria. Oral DOAC recommended over VKA (COR 1). Systemic lysis not recommended (COR 3 Harm).";
+    }
   }
 
-  var isIncidental = STATE.presentation === "Incidental / Asymptomatic";
-  var isConfounded = isUnstable && STATE.attribution === "No - Other ICU Cause";
-  var hasRespMod = isNiv || isHighO2 || isLowO2 || (spo2 > 0 && spo2 < 90) || rr > 30;
-  var rTag = hasRespMod ? "-R" : "";
-
-  if (isIncidental && !isUnstable) {
-    return { sPESI: sPESI, category: "Category A (Subclinical)", badge: "ROUTINE", severity: "low", plan: "Outpatient treatment. Oral DOAC.", needsPert: false };
-  }
-  if (isIncidental && isConfounded) {
-    return { sPESI: sPESI, category: "Category A (Subclinical — Inpatient/ICU)", badge: "ICU CONFOUNDED", severity: "low", plan: "Inpatient/ICU anticoagulation per primary diagnosis and bleeding risk. Correlate with ICU team.", needsPert: false };
-  }
-  if (isConfounded) {
-    if (rv && trop) return { sPESI: sPESI, category: "Category C3 (ICU Confounded, RV+, Trop+)", badge: "HIGH RISK", severity: "high", plan: "Instability attributed to non-PE cause. Anticoagulate per bleeding risk; consider PERT if PE is contributing.", needsPert: false };
-    if (rv || trop) return { sPESI: sPESI, category: "Category C2 (ICU Confounded, RV+ OR Trop+)", badge: "MODERATE", severity: "moderate", plan: "Instability attributed to non-PE cause. Anticoagulate per bleeding risk; monitor RV function.", needsPert: false };
-    return { sPESI: sPESI, category: "Category C1 (ICU Confounded, RV-, Trop-)", badge: "MODERATE", severity: "moderate", plan: "Instability attributed to non-PE cause. Anticoagulate per bleeding risk; escalate only if PE is contributing.", needsPert: false };
-  }
-
-  if (arrest || isNiv) {
-    return { sPESI: sPESI, category: "Category E" + rTag + " (Cardiopulmonary Failure)", badge: "CRITICAL", severity: "critical", plan: "Immediate reperfusion (Systemic thrombolysis/catheter). Activate PERT. ECMO consideration. Parenteral anticoagulation.", needsPert: true };
-  }
-  if ((sbp > 0 && sbp < 90) || isHighO2) {
-    return { sPESI: sPESI, category: "Category D" + rTag + " (Hemodynamic / Respiratory Instability)", badge: "CRITICAL", severity: "critical", plan: "Activate PERT. Immediate reperfusion (thrombolysis/embolectomy) + parenteral anticoagulation.", needsPert: true };
-  }
-  if (sPESI >= 1 && rv && trop) {
-    return { sPESI: sPESI, category: "Category C3" + rTag + " (Elevated Severity, RV+, Trop+)", badge: "HIGH RISK", severity: "high", plan: "Hospitalize (ICU/HDU). LMWH is recommended over UFH. Activate PERT. Monitor closely for deterioration.", needsPert: true };
-  }
-  if (sPESI >= 1 && (rv || trop)) {
-    return { sPESI: sPESI, category: "Category C2" + rTag + " (Elevated Severity, RV+ OR Trop+)", badge: "HIGH RISK", severity: "high", plan: "Hospitalize. LMWH over UFH. Monitor closely. If stable, transition to DOAC within 48h.", needsPert: false };
-  }
-  if (sPESI >= 1) {
-    return { sPESI: sPESI, category: "Category C1" + rTag + " (Elevated Severity, RV-, Trop-)", badge: "MODERATE", severity: "moderate", plan: "Hospitalize. Anticoagulation (DOAC or LMWH).", needsPert: false };
-  }
-  return { sPESI: sPESI, category: "Category B (Low Severity)", badge: "LOW RISK", severity: "low", plan: "Consider early discharge/outpatient treatment. Oral DOAC recommended.", needsPert: false };
+  return { spesi: spesi, category: cat, tier: tier, plan: plan, autoPert: autoPert, hasInstability: hasInstability };
 }
 function updateLiveCalc() {
   var c = computePE(), b = $("liveCalcBox");
   b.className = "sev-box sev-" + c.severity;
   b.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;"><span class="pill pill-' + c.severity + '">' + esc(c.badge) + '</span><strong>sPESI Score: ' + c.sPESI + '</strong></div><div style="font-weight:800;font-size:15.5px;margin-bottom:6px;">' + esc(c.category) + '</div><div style="font-size:13.5px;">' + esc(c.plan) + '</div>';
-  if (!STATE.pertManual) applyPertUI(c.needsPert ? "Yes" : "No");
+  if (!STATE.pertManual) { STATE.pertToggle = c.autoPert ? "Yes" : "No";
 }
 function setPertToggle(v) { STATE.pertManual = true; applyPertUI(v); }
 function applyPertUI(v) {
@@ -583,6 +674,10 @@ function submitAssessment() {
     var form = {
       Patient_MRN:$("fMrn").value.trim(), Age:$("fAge").value, Comorbidities:Object.keys(STATE.selectedComorbs),
       Comorbidities_Notes:$("fComorbNotes").value.trim(), Heart_Rate:$("fHr").value, Systolic_BP:$("fSbp").value, SpO2_Percent:$("fSpo2").value, Respiratory_Rate:$("fRr").value, O2_Support:$("fO2").value,
+      Clot_Location:$("fClot").value,
+      Hemodynamic_Status:$("fHemo").value,
+      Hypoperfusion_Signs:$("fHypoperf").value,
+      Serum_Lactate:$("fLactate").value,
       Symptomatic:STATE.presentation, PE_Attribution:STATE.attribution, History_Cancer:STATE.yn.History_Cancer, Chronic_Cardiopulmonary:STATE.yn.Chronic_Cardiopulmonary,
       RV_Dilation_Echo:STATE.yn.RV_Dilation_Echo, Elevated_Troponin:STATE.yn.Elevated_Troponin, Cardiopulmonary_Arrest:STATE.yn.Cardiopulmonary_Arrest,
       Activate_PERT:STATE.pertToggle, media:mediaPayload
@@ -597,8 +692,12 @@ function submitAssessment() {
 }
 
 function resetWizard() {
-  var ids = ["fMrn","fAge","fComorbNotes","fHr","fSbp","fSpo2","fMediaCaption","fMediaFile","fRr"];
-  $("fO2").value = "Room Air";
+  var ids = ["fMrn","fAge","fNotes","fHr","fSbp","fSpo2","fRr","fLactate","fMediaCaption"];
+  ids.forEach(function(id){ if($(id)) $(id).value = ""; });
+  if ($("fO2")) $("fO2").value = "Room Air";
+  if ($("fClot")) $("fClot").value = "Segmental / Proximal";
+  if ($("fHemo")) $("fHemo").value = "Stable";
+  if ($("fHypoperf")) $("fHypoperf").value = "No";
   for (var i = 0; i < ids.length; i++) $(ids[i]).value = "";
   STATE.selectedComorbs = {};
   var cs = document.querySelectorAll("#comorbChips .chip"); for (var j = 0; j < cs.length; j++) cs[j].classList.remove("selected");
@@ -655,6 +754,33 @@ function renderPertList() {
 }
 
 function renderProfile() {
+  function initPertPushUI() {
+  var u = STATE.user;
+  var box = $("pushSetupBox");
+  var isPert = u && (u.role === "PERT" || u.role === "ICU Consultant");
+  if (box) box.classList.toggle("hidden", !isPert);
+  if (isPert && u.email) {
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    OneSignalDeferred.push(async function(OneSignal) {
+      try { await OneSignal.login(u.email.toLowerCase()); } catch (e) {}
+    });
+  }
+}
+
+function enablePertPush() {
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  OneSignalDeferred.push(async function(OneSignal) {
+    try {
+      if (STATE.user && STATE.user.email) {
+        await OneSignal.login(STATE.user.email.toLowerCase());
+      }
+      await OneSignal.Notifications.requestPermission();
+      toast("Push alerts enabled for this device!");
+    } catch (e) {
+      toast("Could not enable push. On iPhone, open from Home Screen first.");
+    }
+  });
+}
   var u = STATE.user;
   $("profileGrid").innerHTML = kv("Name", u.name) + kv("Role", u.role) + kv("KAUH Position", u.position) + kv("Email", u.email);
 }
@@ -679,7 +805,10 @@ function openCaseModal(id, mode) {
   h += '<div class="card"><div class="card-title">Clinical Summary (Read-Only)</div><div class="kv-grid">' +
     kv("Age", a.Age + " yrs") + kv("Heart Rate", a.Heart_Rate + " bpm") + kv("Systolic BP", a.Systolic_BP + " mmHg") + kv("SpO2", a.SpO2_Percent + "%") + 
     kv("Resp. Rate", (a.Respiratory_Rate || "-") + " /min") + kv("O2 Support", a.O2_Support || "Room Air") +
-    kv("RV Dilation", a.RV_Dilation_Echo) + kv("Elevated Troponin", a.Elevated_Troponin) + kv("Arrest / Shock", a.Cardiopulmonary_Arrest) +
+    kv("RV Dilation", a.RV_Dilation_Echo) + kv("Elevated Troponin", a.Elevated_Troponin) + kv("Serum Lactate", a.Serum_Lactate ? a.Serum_Lactate + " mmol/L" : "-") +
+    kv("Clot Location", a.Clot_Location || "-") +
+    kv("Hemodynamics", a.Hemodynamic_Status || "-") +
+    kv("Hypoperfusion", a.Hypoperfusion_Signs || "-") +kv("Arrest / Shock", a.Cardiopulmonary_Arrest) +
     kv("Presentation", a.Symptomatic) + kv("PE Attribution", a.PE_Attribution || "Yes / Suspected") + kv("History of Cancer", a.History_Cancer) + kv("Cardiopulmonary Dis.", a.Chronic_Cardiopulmonary) +
     '</div><div class="kv-item" style="margin-top:8px;"><div class="kv-label">Comorbidities</div><div class="kv-val">' + esc(a.Comorbidities || "None recorded") + '</div>' +
     (a.Comorbidities_Notes ? '<div class="small-muted" style="margin-top:4px;">Notes: ' + esc(a.Comorbidities_Notes) + '</div>' : '') + '</div></div>';
