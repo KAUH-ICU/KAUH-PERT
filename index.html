@@ -767,10 +767,9 @@ function initPertPushUI() {
     window.OneSignalDeferred = window.OneSignalDeferred || [];
     OneSignalDeferred.push(async function(OneSignal) {
       try { await OneSignal.login(u.email.toLowerCase()); } catch (e) {}
-    } 
-  });
+    });
+  }
 }
-
 function enablePertPush() {
   window.OneSignalDeferred = window.OneSignalDeferred || [];
   OneSignalDeferred.push(async function(OneSignal) {
