@@ -533,9 +533,9 @@ function computePE() {
   var isE1 = (hemo === "Persistent Shock");
   var isD1 = (hemo === "Transient Hypotension") || (sbp > 0 && sbp < 90);
   var hasInstability = isE2 || isE1 || isD1 || hasHypoperf;
-
-  var isConfounded = hasInstability && (STATE.attribution.indexOf("No") === 0);
-
+  var hasSevereResp = (spo2 > 0 && spo2 < 90) || rr >= 30 || isHighFlow || isVent;
+  var showAttr = hasInstability || hasSevereResp;
+  var isConfounded = showAttr && (STATE.attribution.indexOf("No") === 0);
   // sPESI
   var spesi = 0;
   if (age > 80) spesi++;
@@ -616,12 +616,12 @@ function computePE() {
     }
   }
 
-  return { sPESI: spesi, spesi: spesi, severity: severity, badge: badge, category: cat, plan: plan, autoPert: autoPert, hasInstability: hasInstability };
+  return { sPESI: spesi, spesi: spesi, severity: severity, badge: badge, category: cat, plan: plan, autoPert: autoPert, hasInstability: hasInstability, showAttr: showAttr };
 }
 
 function updateLiveCalc() {
   var c = computePE(), b = $("liveCalcBox");
-  if ($("attrBox")) $("attrBox").classList.toggle("hidden", !c.hasInstability);
+  if ($("attrBox")) $("attrBox").classList.toggle("hidden", !c.showAttr);
   if (b) {
     b.className = "sev-box sev-" + c.severity;
     b.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;"><span class="pill pill-' + c.severity + '">' + esc(c.badge) + '</span><strong>sPESI Score: ' + c.sPESI + '</strong></div><div style="font-weight:800;font-size:15.5px;margin-bottom:6px;">' + esc(c.category) + '</div><div style="font-size:13.5px;">' + esc(c.plan) + '</div>';
