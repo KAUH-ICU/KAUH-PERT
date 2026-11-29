@@ -754,7 +754,11 @@ function renderPertList() {
 }
 
 function renderProfile() {
-  function initPertPushUI() {
+  var u = STATE.user;
+  $("profileGrid").innerHTML = kv("Name", u.name) + kv("Role", u.role) + kv("KAUH Position", u.position) + kv("Email", u.email);
+}
+
+function initPertPushUI() {
   var u = STATE.user;
   var box = $("pushSetupBox");
   var isPert = u && (u.role === "PERT" || u.role === "ICU Consultant");
@@ -781,11 +785,7 @@ function enablePertPush() {
     }
   });
 }
-  var u = STATE.user;
-  $("profileGrid").innerHTML = kv("Name", u.name) + kv("Role", u.role) + kv("KAUH Position", u.position) + kv("Email", u.email);
-}
-
-function openCaseModal(id, mode) {
+  function openCaseModal(id, mode) {
   var a = null, i;
   for (i = 0; i < STATE.assessments.length; i++) if (STATE.assessments[i].Assessment_ID === id) { a = STATE.assessments[i]; break; }
   if (!a) return;
