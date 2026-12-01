@@ -482,7 +482,7 @@ function loadAppData(msg) {
     }
     $("pendingScreen").classList.add("hidden"); $("appShell").classList.remove("hidden");
     $("topRoleBadge").textContent = STATE.user.role;
-    var isPert = STATE.user.role === "PERT" || STATE.user.role === "ICU Consultant";
+    var isPert = STATE.user.role === "PERT" || STATE.user.role === "ICU Consultant" || STATE.user.role === "Admin";
     if (isPert) $("navPert").classList.remove("hidden"); else $("navPert").classList.add("hidden");
     renderProfile(); renderPatientsList();
     if (isPert) renderPertList();
@@ -775,7 +775,7 @@ function renderProfile() {
 function initPertPushUI() {
   var u = STATE.user;
   var box = $("pushSetupBox");
-  var isPert = u && (u.role === "PERT" || u.role === "ICU Consultant");
+  var isPert = u && (u.role === "PERT" || u.role === "ICU Consultant" || u.role === "Admin");
   if (box) box.classList.toggle("hidden", !isPert);
   if ($("profAlertEmail") && u) $("profAlertEmail").value = u.alertEmail || "";
   if (isPert && u.email) {
@@ -820,8 +820,9 @@ function openCaseModal(id, mode) {
   var a = null, i;
   for (i = 0; i < STATE.assessments.length; i++) if (STATE.assessments[i].Assessment_ID === id) { a = STATE.assessments[i]; break; }
   if (!a) return;
-  var isPert = STATE.user.role === "PERT" || STATE.user.role === "ICU Consultant";
-  var isCons = STATE.user.role === "ICU Consultant";
+  var isAdmin = STATE.user.role === "Admin";
+  var isPert = STATE.user.role === "PERT" || STATE.user.role === "ICU Consultant" || isAdmin;
+  var isCons = STATE.user.role === "ICU Consultant" || isAdmin;
   var showPert = isPert && mode === "pert";
   var isLocked = a.PERT_Status === "Decision Reached";
   STATE.modalId = id; STATE.modalMode = mode;
@@ -884,6 +885,9 @@ function openCaseModal(id, mode) {
       var so = ""; for (i = 0; i < PERT_STATUSES.length; i++) so += '<option value="' + esc(PERT_STATUSES[i]) + '"' + (PERT_STATUSES[i] === "Decision Reached" ? ' selected' : '') + '>' + esc(PERT_STATUSES[i]) + '</option>';
       h += '<div class="card" style="border:2px solid var(--kg);background:#F5FBF7;"><div class="card-title">ICU Consultant - Close PERT Case</div><div class="field"><label>Final PERT Status</label><select id="clStat">' + so + '</select></div><div class="field"><label>PERT Final Intervention</label><select id="clSel" onchange="if(this.value!==\'CUSTOM\') $(\'clCustom\').value=this.value;">' + io + '<option value="CUSTOM">Custom / Combined Plan...</option></select></div><div class="field"><label>Final Decision Details (Saved to Chart)</label><input type="text" id="clCustom" value="' + esc(a.PERT_Final_Intervention || INTERVENTIONS[0]) + '"></div><button type="button" class="btn btn-primary" onclick="closeCase(\'' + esc(a.Assessment_ID) + '\')">Sign Off &amp; Close PERT Case</button></div>';
     }
+    if (isAdmin && isLocked) {
+      h += '<div class="card" style="border:2px solid var(--mo);background:#FFFDF5;"><div class="card-title" style="color:#6B4A00;">Admin Override — Reopen Locked Case</div><p class="small-muted" style="margin:0 0 10px;">Unlock this case if an ICU Consultant signed off by mistake. Your name, timestamp, reason, and the prior decision will be permanently recorded in the PERT timeline.</p><button type="button" class="btn btn-secondary" onclick="reopenCase(\'' + esc(a.Assessment_ID) + '\')">Unlock &amp; Reopen Case</button></div>';
+    }
   }
   $("modalBody").innerHTML = h;
   $("caseModal").classList.add("open");
@@ -934,6 +938,15 @@ function closeCase(id) {
     showToast("PERT case signed off & locked."); loadAppData(false);
   }, function(e){ hideLoader(); showToast("Error: " + (e && e.message ? e.message : e)); });
 }
+function reopenCase(id) {
+  var reason = prompt("Enter the reason for reopening this signed-off case (permanently logged for audit):");
+  if (!reason || !reason.trim()) return;
+  showLoader("Reopening PERT case...");
+  callServer("waReopenPertCase", [STATE.token, {Assessment_ID:id, Reason:reason.trim()}], function(res) {
+    hideLoader(); if (!res || !res.ok) { showToast((res && res.error) || "Failed to reopen case."); return; }
+    showToast("Case unlocked and returned to Under Discussion."); loadAppData(false);
+  }, function(e){ hideLoader(); showToast("Error: " + (e && e.message ? e.message : e)); });
+} 
 
 function initKauh() {
   buildComorbChips(); buildYnButtons();
