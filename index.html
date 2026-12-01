@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -131,6 +131,7 @@
         <div id="newUserFields" class="hidden">
           <div class="field"><label for="regName">Full Name (with Title)</label><input type="text" id="regName" placeholder="e.g., Dr. Ahmed Al-Harbi"></div>
           <div class="field"><label for="regPosition">KAUH Position &amp; Specialty</label><input type="text" id="regPosition" placeholder="e.g., ICU Resident / Cardiology Consultant"></div>
+          <div class="field"><label for="regAlertEmail">Alternate Email <span class="small-muted">(Optional — personal email for PERT phone alerts)</span></label><input type="email" id="regAlertEmail" placeholder="e.g., doctor@gmail.com" autocomplete="email"></div>
         </div>
         <button type="button" class="btn btn-primary" onclick="verifyOtp()">Verify &amp; Sign In</button>
         <button type="button" class="btn btn-secondary" style="margin-top:8px;" onclick="resetAuthStep()">Use Different Email</button>
@@ -285,8 +286,15 @@
         <div class="card"><div class="card-title">Clinician Account</div><div class="kv-grid" id="profileGrid"></div></div>
         <div class="card"><div class="card-title">Add to Phone Home Screen</div><p class="small-muted" style="margin:0;"><strong>Android (Chrome):</strong> Menu &rarr; Add to Home screen.<br><br><strong>iPhone (Safari):</strong> Share &rarr; Add to Home Screen.</p></div>
         <div id="pushSetupBox" class="card hidden" style="border-left:4px solid #0B6E4F;">
-          <h3 style="margin:0 0 6px;">PERT Push Notifications</h3>
-          <p class="small-muted" style="margin:0 0 10px;">Receive instant, de-identified alerts on this device when a new PERT case is submitted. <strong>iPhone users:</strong> install KAUH PERT to your Home Screen first.</p>
+          <h3 style="margin:0 0 6px;">PERT Alerts &amp; Notifications</h3>
+          <div class="field" style="margin-top:10px;">
+            <label for="profAlertEmail">Alternate Email <span class="small-muted">(Personal email for PERT phone alerts)</span></label>
+            <div style="display:flex;gap:8px;">
+              <input type="email" id="profAlertEmail" placeholder="e.g., doctor@gmail.com">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="saveAlertEmail()">Save</button>
+            </div>
+          </div>
+          <p class="small-muted" style="margin:8px 0 10px;">Also enable native push alerts on this phone. <strong>iPhone users:</strong> install KAUH PERT to your Home Screen first.</p>
           <button type="button" class="btn btn-primary" onclick="enablePertPush()">Enable Push Alerts on This Device</button>
         </div>
         <button type="button" class="btn btn-danger" onclick="signOut()">Sign Out</button>
@@ -441,17 +449,17 @@ function requestOtp() {
 
 function verifyOtp() {
   var code = $("otpCode").value.trim(), name = $("regName").value.trim(), pos = $("regPosition").value.trim();
+  var alertEmail = $("regAlertEmail") ? $("regAlertEmail").value.trim().toLowerCase() : "";
   if (!code) { showToast("Enter the 6-digit code from your email."); return; }
   if (STATE.isNewUser && (!name || !pos)) { showToast("Please enter your Name and KAUH Position."); return; }
   showLoader("Verifying sign-in...");
-  callServer("waVerifyOtp", [STATE.pendingEmail, code, name, pos], function(res) {
+  callServer("waVerifyOtp", [STATE.pendingEmail, code, name, pos, alertEmail], function(res) {
     hideLoader();
     if (!res || !res.ok) { showToast((res && res.error) || "Verification failed."); return; }
     saveToken(res.token); loadAppData(false);
   }, function(e){ hideLoader(); showToast("Error: " + (e && e.message ? e.message : e)); });
 }
-
-function resetAuthStep() { $("authStep2").classList.add("hidden"); $("authStep1").classList.remove("hidden"); $("otpCode").value = ""; }
+function resetAuthStep() { $("authStep2").classList.add("hidden"); $("authStep1").classList.remove("hidden"); $("otpCode").value = ""; if ($("regAlertEmail")) $("regAlertEmail").value = ""; }
 function signOut() {
   var t = STATE.token; saveToken(""); STATE.user = null;
   $("appShell").classList.add("hidden"); $("pendingScreen").classList.add("hidden"); $("authScreen").classList.remove("hidden");
@@ -536,6 +544,7 @@ function computePE() {
   var hasSevereResp = (spo2 > 0 && spo2 < 90) || rr >= 30 || isHighFlow || isVent;
   var showAttr = hasInstability || hasSevereResp;
   var isConfounded = showAttr && (STATE.attribution.indexOf("No") === 0);
+
   // sPESI
   var spesi = 0;
   if (age > 80) spesi++;
@@ -768,12 +777,28 @@ function initPertPushUI() {
   var box = $("pushSetupBox");
   var isPert = u && (u.role === "PERT" || u.role === "ICU Consultant");
   if (box) box.classList.toggle("hidden", !isPert);
+  if ($("profAlertEmail") && u) $("profAlertEmail").value = u.alertEmail || "";
   if (isPert && u.email) {
     window.OneSignalDeferred = window.OneSignalDeferred || [];
     OneSignalDeferred.push(async function(OneSignal) {
       try { await OneSignal.login(u.email.toLowerCase()); } catch (e) {}
     });
   }
+}
+
+function saveAlertEmail() {
+  var val = $("profAlertEmail").value.trim().toLowerCase();
+  if (val && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
+    showToast("Please enter a valid alternate email address.");
+    return;
+  }
+  showLoader("Saving alternate email...");
+  callServer("waUpdateAlertEmail", [STATE.token, val], function(res) {
+    hideLoader();
+    if (!res || !res.ok) { showToast((res && res.error) || "Could not save alternate email."); return; }
+    if (STATE.user) STATE.user.alertEmail = val;
+    showToast("Alternate email updated!");
+  }, function(e){ hideLoader(); showToast("Error: " + (e && e.message ? e.message : e)); });
 }
 
 function enablePertPush() {
@@ -798,6 +823,7 @@ function openCaseModal(id, mode) {
   var isPert = STATE.user.role === "PERT" || STATE.user.role === "ICU Consultant";
   var isCons = STATE.user.role === "ICU Consultant";
   var showPert = isPert && mode === "pert";
+  var isLocked = a.PERT_Status === "Decision Reached";
   STATE.modalId = id; STATE.modalMode = mode;
   $("modalTitle").textContent = "MRN: " + a.Patient_MRN;
   $("modalSub").textContent = a.Assessment_ID + " | " + a.Timestamp;
@@ -821,7 +847,12 @@ function openCaseModal(id, mode) {
     (a.Comorbidities_Notes ? '<div class="small-muted" style="margin-top:4px;">Notes: ' + esc(a.Comorbidities_Notes) + '</div>' : '') + '</div></div>';
 
   h += '<div class="card"><div class="card-title"><span>PERT Status</span><span class="pill ' + stPill(a.PERT_Status) + '">' + esc(a.PERT_Status) + '</span></div>' +
-    (a.PERT_Final_Intervention ? '<div class="kv-item" style="background:#E8F5E9;border-color:#A5D6A7;"><div class="kv-label">Final PERT Decision</div><div class="kv-val">' + esc(a.PERT_Final_Intervention) + '</div>' + (a.PERT_Signoff_By ? '<div class="small-muted" style="margin-top:3px;">Signed off by: ' + esc(a.PERT_Signoff_By) + '</div>' : '') + '</div>' : '<div class="small-muted">No final PERT intervention recorded yet.</div>') + '</div>';
+    (a.PERT_Final_Intervention
+      ? '<div class="kv-item" style="background:#E8F5E9;border-color:#A5D6A7;"><div class="kv-label">Final PERT Decision' + (isLocked ? ' (LOCKED — READ ONLY)' : '') + '</div><div class="kv-val">' + esc(a.PERT_Final_Intervention) + '</div>' +
+        (a.PERT_Signoff_By ? '<div class="small-muted" style="margin-top:4px;"><strong>Signed off by:</strong> ' + esc(a.PERT_Signoff_By) + '</div>' : '') +
+        (a.PERT_Signoff_Timestamp ? '<div class="small-muted" style="margin-top:2px;"><strong>Sign-off Time:</strong> ' + esc(a.PERT_Signoff_Timestamp) + '</div>' : '') +
+        '</div>'
+      : '<div class="small-muted">No final PERT intervention recorded yet.</div>') + '</div>';
 
   h += '<div class="card"><div class="card-title">Patient Media (' + cMed.length + ')</div>';
   if (cMed.length) {
@@ -829,7 +860,10 @@ function openCaseModal(id, mode) {
       h += '<div class="media-row"><div><strong>' + esc(cMed[i].Modality || "Media") + ' (' + esc(cMed[i].Media_Type || "Image") + ')</strong><div class="small-muted">' + esc(cMed[i].Caption || "No caption") + '</div></div><button type="button" class="btn btn-secondary btn-sm" onclick="loadMedia(' + i + ')">View</button></div><div id="mp_' + i + '" class="preview-box"></div>';
     }
   } else { h += '<div class="small-muted" style="margin-bottom:10px;">No ECHO/CTPA files attached yet.</div>'; }
-  h += '<details style="margin-top:10px;"><summary style="cursor:pointer;font-weight:700;color:var(--kd);font-size:13.5px;">+ Attach Additional Media</summary><div style="margin-top:10px;"><div class="grid-2"><div class="field"><label>Modality</label><select id="addMod"><option>Echocardiography</option><option>CTPA</option><option>ECG</option><option>Doppler US</option><option>Chest X-Ray</option><option>Other</option></select></div><div class="field"><label>Type</label><select id="addMType"><option>Image</option><option>Video</option></select></div></div><div class="field"><input type="file" id="addMFile" accept="image/*,video/*"></div><div class="field"><input type="text" id="addMCap" placeholder="Caption (de-identified)"></div><button type="button" class="btn btn-primary btn-sm" onclick="uploadExtra(\'' + esc(a.Assessment_ID) + '\')">Upload Media</button></div></details></div>';
+  if (!isLocked) {
+    h += '<details style="margin-top:10px;"><summary style="cursor:pointer;font-weight:700;color:var(--kd);font-size:13.5px;">+ Attach Additional Media</summary><div style="margin-top:10px;"><div class="grid-2"><div class="field"><label>Modality</label><select id="addMod"><option>Echocardiography</option><option>CTPA</option><option>ECG</option><option>Doppler US</option><option>Chest X-Ray</option><option>Other</option></select></div><div class="field"><label>Type</label><select id="addMType"><option>Image</option><option>Video</option></select></div></div><div class="field"><input type="file" id="addMFile" accept="image/*,video/*"></div><div class="field"><input type="text" id="addMCap" placeholder="Caption (de-identified)"></div><button type="button" class="btn btn-primary btn-sm" onclick="uploadExtra(\'' + esc(a.Assessment_ID) + '\')">Upload Media</button></div></details>';
+  }
+  h += '</div>';
 
   if (showPert) {
     var io = ""; for (i = 0; i < INTERVENTIONS.length; i++) io += '<option value="' + esc(INTERVENTIONS[i]) + '">' + esc(INTERVENTIONS[i]) + '</option>';
@@ -839,9 +873,14 @@ function openCaseModal(id, mode) {
         h += '<div class="opinion-card"><div style="font-weight:800;color:var(--kd);font-size:14px;">' + esc(cOps[i].Doctor_Name) + '</div><div class="small-muted" style="margin-bottom:5px;">' + esc(cOps[i].Doctor_Position) + ' | ' + esc(cOps[i].Timestamp) + '</div><div style="font-weight:700;font-size:13.5px;margin-bottom:3px;">Recommendation: ' + esc(cOps[i].Recommended_Intervention) + '</div>' + (cOps[i].Clinical_Notes ? '<div style="font-size:13px;">' + esc(cOps[i].Clinical_Notes) + '</div>' : '') + '</div>';
       }
     } else { h += '<div class="small-muted" style="margin-bottom:10px;">No PERT opinions submitted yet.</div>'; }
-    h += '<div style="border-top:1px solid var(--bd);padding-top:12px;margin-top:10px;"><div class="field"><label>Your Recommended Intervention</label><select id="opInt">' + io + '</select></div><div class="field"><label>Clinical Rationale / Notes</label><textarea id="opNotes" placeholder="Enter your specialty assessment..."></textarea></div><button type="button" class="btn btn-primary" onclick="submitOpinion(\'' + esc(a.Assessment_ID) + '\')">Submit PERT Opinion</button></div></div>';
+    if (!isLocked) {
+      h += '<div style="border-top:1px solid var(--bd);padding-top:12px;margin-top:10px;"><div class="field"><label>Your Recommended Intervention</label><select id="opInt">' + io + '</select></div><div class="field"><label>Clinical Rationale / Notes</label><textarea id="opNotes" placeholder="Enter your specialty assessment..."></textarea></div><button type="button" class="btn btn-primary" onclick="submitOpinion(\'' + esc(a.Assessment_ID) + '\')">Submit PERT Opinion</button></div>';
+    } else {
+      h += '<div class="small-muted" style="margin-top:8px;font-weight:700;color:var(--kd);">This case is signed off and locked (read-only).</div>';
+    }
+    h += '</div>';
 
-    if (isCons) {
+    if (isCons && !isLocked) {
       var so = ""; for (i = 0; i < PERT_STATUSES.length; i++) so += '<option value="' + esc(PERT_STATUSES[i]) + '"' + (PERT_STATUSES[i] === "Decision Reached" ? ' selected' : '') + '>' + esc(PERT_STATUSES[i]) + '</option>';
       h += '<div class="card" style="border:2px solid var(--kg);background:#F5FBF7;"><div class="card-title">ICU Consultant - Close PERT Case</div><div class="field"><label>Final PERT Status</label><select id="clStat">' + so + '</select></div><div class="field"><label>PERT Final Intervention</label><select id="clSel" onchange="if(this.value!==\'CUSTOM\') $(\'clCustom\').value=this.value;">' + io + '<option value="CUSTOM">Custom / Combined Plan...</option></select></div><div class="field"><label>Final Decision Details (Saved to Chart)</label><input type="text" id="clCustom" value="' + esc(a.PERT_Final_Intervention || INTERVENTIONS[0]) + '"></div><button type="button" class="btn btn-primary" onclick="closeCase(\'' + esc(a.Assessment_ID) + '\')">Sign Off &amp; Close PERT Case</button></div>';
     }
@@ -885,10 +924,14 @@ function submitOpinion(id) {
 
 function closeCase(id) {
   var fin = $("clCustom").value.trim(); if (!fin) { showToast("Enter the final intervention decision."); return; }
+  var st = $("clStat").value;
+  if (st === "Decision Reached" && !confirm("Confirm final sign-off? Once marked 'Decision Reached', this case will be permanently locked and read-only for all users.")) {
+    return;
+  }
   showLoader("Signing off PERT case...");
-  callServer("waClosePertCase", [STATE.token, {Assessment_ID:id, PERT_Status:$("clStat").value, PERT_Final_Intervention:fin}], function(res) {
+  callServer("waClosePertCase", [STATE.token, {Assessment_ID:id, PERT_Status:st, PERT_Final_Intervention:fin}], function(res) {
     hideLoader(); if (!res || !res.ok) { showToast((res && res.error) || "Failed to close case."); return; }
-    showToast("PERT case signed off & closed."); loadAppData(false);
+    showToast("PERT case signed off & locked."); loadAppData(false);
   }, function(e){ hideLoader(); showToast("Error: " + (e && e.message ? e.message : e)); });
 }
 
