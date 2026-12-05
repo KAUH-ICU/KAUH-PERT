@@ -1,4 +1,4 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -204,9 +204,19 @@
               <button type="button" id="attr_No" class="yn-btn" onclick="setAttribution('No - Other ICU Cause')">No — Other ICU Cause</button>
             </div>
           </div>
-          <p class="small-muted" style="margin:0 0 12px;">For stable patients, confirm CTPA/Echo RV status and Troponin before submitting. Unstable (Cat D/E) cases may be submitted immediately.</p>
+          <p class="small-muted" style="margin:0 0 12px;">For stable patients, confirm CTPA/Echo RV status and cardiac biomarkers before submitting. Unstable (Cat D/E) cases may be submitted immediately.</p>
           <div id="ynContainer"></div>
-          <div class="field" style="margin-top:10px;">
+          <div class="grid-2" style="margin-top:10px;">
+            <div class="field" style="margin-bottom:0;">
+              <label for="fTroponin">Troponin (mcg/L) <span class="small-muted">(&gt; 0.02 = Positive)</span></label>
+              <input type="number" step="0.001" id="fTroponin" placeholder="e.g. 0.045" inputmode="decimal" oninput="updateLiveCalc()">
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="fProBnp">NT-proBNP (pg/mL) <span class="small-muted">(Info only)</span></label>
+              <input type="number" step="1" id="fProBnp" placeholder="e.g. 1450" inputmode="numeric">
+            </div>
+          </div>
+          <div class="field" style="margin-top:14px;">
             <label for="fClot">Clot Location (CTPA)</label>
             <select id="fClot" onchange="updateLiveCalc()">
               <option value="Segmental / Proximal">Segmental or More Proximal (or Unknown)</option>
@@ -328,7 +338,6 @@ var YN_FIELDS = [
   {key:"History_Cancer",label:"History of Cancer? (+1 sPESI)",d:false},
   {key:"Chronic_Cardiopulmonary",label:"Chronic Cardiopulmonary Disease? (+1 sPESI)",d:false},
   {key:"RV_Dilation_Echo",label:"RV Dilation on Echo / CTPA?",d:true},
-  {key:"Elevated_Troponin",label:"Elevated Troponin?",d:true},
   {key:"Cardiopulmonary_Arrest",label:"Cardiopulmonary Arrest / Shock? (Cat E)",d:true}
 ];
 var STATE = {
@@ -336,7 +345,7 @@ var STATE = {
   assessments:[], media:[], opinions:[], modalMedia:[],
   selectedComorbs:{},
   presentation:"Symptomatic PE", attribution:"Yes / Suspected",
-  yn:{History_Cancer:"No",Chronic_Cardiopulmonary:"No",RV_Dilation_Echo:"No",Elevated_Troponin:"No",Cardiopulmonary_Arrest:"No"},
+  yn:{History_Cancer:"No",Chronic_Cardiopulmonary:"No",RV_Dilation_Echo:"No",Cardiopulmonary_Arrest:"No"},
   pertToggle:"No", pertManual:false, pertFilter:"active", modalId:null, modalMode:"readonly"
 };
 var toastTimer = null;
@@ -364,7 +373,8 @@ function runNative(act, a, ok, err) {
     else if (a.length === 1) r[act](a[0]);
     else if (a.length === 2) r[act](a[0], a[1]);
     else if (a.length === 3) r[act](a[0], a[1], a[2]);
-    else r[act](a[0], a[1], a[2], a[3]);
+    else if (a.length === 4) r[act](a[0], a[1], a[2], a[3]);
+    else r[act](a[0], a[1], a[2], a[3], a[4]);
   } catch (e) { err(e); }
 }
 
@@ -525,11 +535,12 @@ function computePE() {
   var hemo = $("fHemo") ? $("fHemo").value : "Stable";
   var hypoperfSel = $("fHypoperf") ? $("fHypoperf").value : "No";
   var lactate = ($("fLactate") && $("fLactate").value !== "") ? Number($("fLactate").value) : 0;
+  var tropVal = ($("fTroponin") && $("fTroponin").value !== "") ? Number($("fTroponin").value) : NaN;
 
   var cancer = STATE.yn.History_Cancer === "Yes";
   var cpd = STATE.yn.Chronic_Cardiopulmonary === "Yes";
   var rv = STATE.yn.RV_Dilation_Echo === "Yes";
-  var trop = STATE.yn.Elevated_Troponin === "Yes";
+  var trop = !isNaN(tropVal) && tropVal > 0.02;
   var arrestFlag = STATE.yn.Cardiopulmonary_Arrest === "Yes";
 
   var isAnyO2 = o2.toLowerCase().indexOf("room air") === -1;
@@ -625,7 +636,7 @@ function computePE() {
     }
   }
 
-  return { sPESI: spesi, spesi: spesi, severity: severity, badge: badge, category: cat, plan: plan, autoPert: autoPert, hasInstability: hasInstability, showAttr: showAttr };
+  return { sPESI: spesi, spesi: spesi, severity: severity, badge: badge, category: cat, plan: plan, autoPert: autoPert, hasInstability: hasInstability, showAttr: showAttr, tropPositive: trop };
 }
 
 function updateLiveCalc() {
@@ -685,6 +696,8 @@ function submitAssessment() {
   showLoader("Submitting PE case...");
   prepFile($("fMediaFile"), $("fModality").value, $("fMediaType").value, $("fMediaCaption").value.trim(), function(err, mediaPayload) {
     if (err) { hideLoader(); showToast(err); return; }
+    var tropRaw = $("fTroponin") ? $("fTroponin").value.trim() : "";
+    var tropIsPos = (tropRaw !== "" && Number(tropRaw) > 0.02) ? "Yes" : "No";
     var form = {
       Patient_MRN:$("fMrn").value.trim(), Age:$("fAge").value, Comorbidities:Object.keys(STATE.selectedComorbs),
       Comorbidities_Notes:$("fComorbNotes").value.trim(), Heart_Rate:$("fHr").value, Systolic_BP:$("fSbp").value, SpO2_Percent:$("fSpo2").value, Respiratory_Rate:$("fRr").value, O2_Support:$("fO2").value,
@@ -692,9 +705,11 @@ function submitAssessment() {
       Hemodynamic_Status:$("fHemo").value,
       Hypoperfusion_Signs:$("fHypoperf").value,
       Serum_Lactate:$("fLactate").value,
+      Troponin_Level:tropRaw,
+      NT_proBNP:$("fProBnp") ? $("fProBnp").value.trim() : "",
       Symptomatic:STATE.presentation, Clinical_Presentation:STATE.presentation, PE_Attribution:STATE.attribution,
       History_Cancer:STATE.yn.History_Cancer, Chronic_Cardiopulmonary:STATE.yn.Chronic_Cardiopulmonary,
-      RV_Dilation_Echo:STATE.yn.RV_Dilation_Echo, Elevated_Troponin:STATE.yn.Elevated_Troponin, Cardiopulmonary_Arrest:STATE.yn.Cardiopulmonary_Arrest,
+      RV_Dilation_Echo:STATE.yn.RV_Dilation_Echo, Elevated_Troponin:tropIsPos, Cardiopulmonary_Arrest:STATE.yn.Cardiopulmonary_Arrest,
       Activate_PERT:STATE.pertToggle, PERT_Activation:STATE.pertToggle, media:mediaPayload
     };
     callServer("waSubmitAssessment", [STATE.token, form], function(res) {
@@ -707,7 +722,7 @@ function submitAssessment() {
 }
 
 function resetWizard() {
-  var ids = ["fMrn","fAge","fComorbNotes","fHr","fSbp","fSpo2","fRr","fLactate","fMediaFile","fMediaCaption"];
+  var ids = ["fMrn","fAge","fComorbNotes","fHr","fSbp","fSpo2","fRr","fTroponin","fProBnp","fLactate","fMediaFile","fMediaCaption"];
   ids.forEach(function(id){ if ($(id)) $(id).value = ""; });
   if ($("fO2")) $("fO2").value = "Room Air";
   if ($("fClot")) $("fClot").value = "Segmental / Proximal";
@@ -715,7 +730,7 @@ function resetWizard() {
   if ($("fHypoperf")) $("fHypoperf").value = "No";
   STATE.selectedComorbs = {};
   var cs = document.querySelectorAll("#comorbChips .chip"); for (var j = 0; j < cs.length; j++) cs[j].classList.remove("selected");
-  STATE.yn = {History_Cancer:"No",Chronic_Cardiopulmonary:"No",RV_Dilation_Echo:"No",Elevated_Troponin:"No",Cardiopulmonary_Arrest:"No"};
+  STATE.yn = {History_Cancer:"No",Chronic_Cardiopulmonary:"No",RV_Dilation_Echo:"No",Cardiopulmonary_Arrest:"No"};
   STATE.pertManual = false;
   setPresentation("Symptomatic PE"); setAttribution("Yes / Suspected");
   buildYnButtons(); goWizard(1);
@@ -726,6 +741,15 @@ function stPill(st) {
   if (st === "Under Discussion") return "pill-discussion";
   if (st === "Decision Reached") return "pill-closed";
   return "pill-status";
+}
+
+function formatTropDisplay(a) {
+  if (a.Troponin_Level !== "" && a.Troponin_Level !== undefined && a.Troponin_Level !== null) {
+    var num = Number(a.Troponin_Level);
+    var tag = (!isNaN(num) && num > 0.02) ? " (Positive > 0.02)" : " (Normal <= 0.02)";
+    return a.Troponin_Level + " mcg/L" + tag;
+  }
+  return a.Elevated_Troponin || "-";
 }
 
 function cardHtml(a, mode) {
@@ -837,7 +861,9 @@ function openCaseModal(id, mode) {
   var h = '<div class="sev-box sev-' + a.calc.severity + '"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;"><span class="pill pill-' + a.calc.severity + '">' + esc(a.calc.badge) + '</span><strong>sPESI: ' + a.calc.sPESI + '</strong></div><div style="font-weight:800;font-size:15px;margin-bottom:5px;">' + esc(a.calc.category) + '</div><div style="font-size:13.5px;">' + esc(a.calc.plan) + '</div></div>';
   h += '<div class="card"><div class="card-title">Clinical Summary (Read-Only)</div><div class="kv-grid">' +
     kv("Age", a.Age + " yrs") + kv("Heart Rate", a.Heart_Rate + " bpm") + kv("Systolic BP", a.Systolic_BP + " mmHg") + kv("SpO2", a.SpO2_Percent + "%") + kv("Resp. Rate", (a.Respiratory_Rate || "-") + " /min") + kv("O2 Support", a.O2_Support || "Room Air") +
-    kv("RV Dilation", a.RV_Dilation_Echo) + kv("Elevated Troponin", a.Elevated_Troponin) +
+    kv("RV Dilation", a.RV_Dilation_Echo) +
+    kv("Troponin", formatTropDisplay(a)) +
+    kv("NT-proBNP", a.NT_proBNP ? a.NT_proBNP + " pg/mL" : "-") +
     kv("Serum Lactate", a.Serum_Lactate ? a.Serum_Lactate + " mmol/L" : "-") +
     kv("Clot Location", a.Clot_Location || "-") +
     kv("Hemodynamics", a.Hemodynamic_Status || "-") +
@@ -853,7 +879,11 @@ function openCaseModal(id, mode) {
         (a.PERT_Signoff_By ? '<div class="small-muted" style="margin-top:4px;"><strong>Signed off by:</strong> ' + esc(a.PERT_Signoff_By) + '</div>' : '') +
         (a.PERT_Signoff_Timestamp ? '<div class="small-muted" style="margin-top:2px;"><strong>Sign-off Time:</strong> ' + esc(a.PERT_Signoff_Timestamp) + '</div>' : '') +
         '</div>'
-      : '<div class="small-muted">No final PERT intervention recorded yet.</div>') + '</div>';
+      : '<div class="small-muted">No final PERT intervention recorded yet.</div>') +
+    (isLocked
+      ? '<button type="button" class="btn btn-secondary" style="margin-top:10px;border:1.5px solid var(--kg);" onclick="exportHisPdf(\'' + esc(a.Assessment_ID) + '\')">&#128424; Export HIS Summary PDF</button>'
+      : '') +
+    '</div>';
 
   h += '<div class="card"><div class="card-title">Patient Media (' + cMed.length + ')</div>';
   if (cMed.length) {
@@ -885,6 +915,7 @@ function openCaseModal(id, mode) {
       var so = ""; for (i = 0; i < PERT_STATUSES.length; i++) so += '<option value="' + esc(PERT_STATUSES[i]) + '"' + (PERT_STATUSES[i] === "Decision Reached" ? ' selected' : '') + '>' + esc(PERT_STATUSES[i]) + '</option>';
       h += '<div class="card" style="border:2px solid var(--kg);background:#F5FBF7;"><div class="card-title">ICU Consultant - Close PERT Case</div><div class="field"><label>Final PERT Status</label><select id="clStat">' + so + '</select></div><div class="field"><label>PERT Final Intervention</label><select id="clSel" onchange="if(this.value!==\'CUSTOM\') $(\'clCustom\').value=this.value;">' + io + '<option value="CUSTOM">Custom / Combined Plan...</option></select></div><div class="field"><label>Final Decision Details (Saved to Chart)</label><input type="text" id="clCustom" value="' + esc(a.PERT_Final_Intervention || INTERVENTIONS[0]) + '"></div><button type="button" class="btn btn-primary" onclick="closeCase(\'' + esc(a.Assessment_ID) + '\')">Sign Off &amp; Close PERT Case</button></div>';
     }
+
     if (isAdmin && isLocked) {
       h += '<div class="card" style="border:2px solid var(--mo);background:#FFFDF5;"><div class="card-title" style="color:#6B4A00;">Admin Override — Reopen Locked Case</div><p class="small-muted" style="margin:0 0 10px;">Unlock this case if an ICU Consultant signed off by mistake. Your name, timestamp, reason, and the prior decision will be permanently recorded in the PERT timeline.</p><button type="button" class="btn btn-secondary" onclick="reopenCase(\'' + esc(a.Assessment_ID) + '\')">Unlock &amp; Reopen Case</button></div>';
     }
@@ -894,6 +925,134 @@ function openCaseModal(id, mode) {
 }
 
 function closeModal() { $("caseModal").classList.remove("open"); STATE.modalId = null; }
+
+function exportHisPdf(id) {
+  var a = null, i;
+  for (i = 0; i < STATE.assessments.length; i++) {
+    if (STATE.assessments[i].Assessment_ID === id) { a = STATE.assessments[i]; break; }
+  }
+  if (!a) return;
+
+  showLoader("Preparing HIS Summary PDF...");
+  callServer("waGetCaseReportData", [STATE.token, id], function(res) {
+    hideLoader();
+    if (!res || !res.ok) {
+      showToast((res && res.error) || "Could not generate HIS summary.");
+      return;
+    }
+
+    var rep = res.assessment || a;
+    var ops = res.opinions || [];
+    var printedAt = res.printedAt || new Date().toLocaleString();
+
+    var opsHtml = "";
+    if (ops.length > 0) {
+      opsHtml += '<table class="rpt-table"><thead><tr><th style="width:22%;">Timestamp (AST)</th><th style="width:26%;">PERT Clinician</th><th style="width:26%;">Recommended Intervention</th><th style="width:26%;">Clinical Rationale</th></tr></thead><tbody>';
+      for (i = 0; i < ops.length; i++) {
+        opsHtml += '<tr>' +
+          '<td>' + esc(ops[i].Timestamp) + '</td>' +
+          '<td><strong>' + esc(ops[i].Doctor_Name) + '</strong><br><span style="color:#555;font-size:10px;">' + esc(ops[i].Doctor_Position) + '</span></td>' +
+          '<td>' + esc(ops[i].Recommended_Intervention) + '</td>' +
+          '<td>' + esc(ops[i].Clinical_Notes || "-") + '</td>' +
+          '</tr>';
+      }
+      opsHtml += '</tbody></table>';
+    } else {
+      opsHtml = '<div style="font-size:11px;color:#555;padding:6px 0;">No individual multidisciplinary opinion entries recorded prior to final sign-off.</div>';
+    }
+
+    var win = window.open("", "_blank");
+    if (!win) {
+      showToast("Pop-up blocked. Please allow pop-ups for this site to export PDF.");
+      return;
+    }
+
+    var docHtml = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>KAUH PERT Summary - ' + esc(rep.Patient_MRN) + '</title>' +
+      '<style>' +
+      '@page{size:A4 portrait;margin:12mm;}' +
+      'body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:0;padding:12px;font-size:11.5px;line-height:1.35;}' +
+      '.hdr{display:flex;justify-content:space-between;align-items:center;border-bottom:2.5px solid #005632;padding-bottom:8px;margin-bottom:10px;}' +
+      '.hdr-left{display:flex;align-items:center;gap:10px;}' +
+      '.hdr-left img{height:44px;width:44px;object-fit:contain;}' +
+      '.hosp{font-size:15px;font-weight:800;color:#005632;}' +
+      '.dept{font-size:11px;color:#444;font-weight:700;}' +
+      '.id-box{border:1.5px solid #005632;background:#F4F9F6;padding:6px 10px;border-radius:6px;text-align:right;font-size:11px;}' +
+      '.cat-banner{background:#E8F4EE;border-left:5px solid #005632;padding:8px 10px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;}' +
+      '.sec-title{background:#005632;color:#fff;font-weight:700;font-size:11px;padding:4px 8px;letter-spacing:.4px;text-transform:uppercase;margin-top:9px;margin-bottom:0;}' +
+      '.rpt-table{width:100%;border-collapse:collapse;margin-bottom:6px;font-size:11px;}' +
+      '.rpt-table th,.rpt-table td{border:1px solid #C8D4CE;padding:5px 7px;text-align:left;vertical-align:top;}' +
+      '.rpt-table th{background:#F1F5F3;font-weight:700;color:#1B2621;}' +
+      '.lbl{font-weight:700;color:#333;background:#F8FAF9;width:22%;}' +
+      '.val{width:28%;}' +
+      '.sign-box{border:2px solid #005632;background:#F2FBF5;padding:9px 11px;border-radius:6px;margin-top:8px;}' +
+      '.ftr{margin-top:12px;padding-top:6px;border-top:1px solid #CCC;font-size:9.5px;color:#555;display:flex;justify-content:space-between;}' +
+      '.no-print{text-align:right;margin-bottom:10px;}' +
+      '.print-btn{background:#006B3F;color:#fff;border:none;padding:8px 14px;border-radius:6px;font-weight:700;cursor:pointer;font-size:12px;}' +
+      '@media print{.no-print{display:none;}body{padding:0;}}' +
+      '</style></head><body>' +
+      '<div class="no-print"><button class="print-btn" onclick="window.print()">Print / Save as PDF for HIS</button></div>' +
+      '<div class="hdr">' +
+      '  <div class="hdr-left">' +
+      '    <img src="https://kauh-icu.github.io/KAUH-PERT/icon.png" alt="KAUH">' +
+      '    <div><div class="hosp">King Abdulaziz University Hospital</div><div class="dept">Pulmonary Embolism Response Team (PERT) — Clinical Consultation Summary</div></div>' +
+      '  </div>' +
+      '  <div class="id-box">' +
+      '    <div><strong>Patient MRN:</strong> ' + esc(rep.Patient_MRN) + '</div>' +
+      '    <div><strong>Case ID:</strong> ' + esc(rep.Assessment_ID) + '</div>' +
+      '    <div><strong>Assessed (AST):</strong> ' + esc(rep.Timestamp) + '</div>' +
+      '  </div>' +
+      '</div>' +
+
+      '<div class="cat-banner">' +
+      '  <div><div style="font-size:10px;font-weight:700;color:#005632;text-transform:uppercase;">2026 AHA/ACC Clinical Classification</div><div style="font-size:13.5px;font-weight:800;">' + esc(rep.calc.category) + '</div></div>' +
+      '  <div style="text-align:right;"><strong>sPESI Score:</strong> ' + esc(rep.calc.sPESI) + '<br><strong>Status:</strong> ' + esc(rep.PERT_Status) + '</div>' +
+      '</div>' +
+
+      '<div class="sec-title">1. Presentation, Vitals &amp; Comorbidities</div>' +
+      '<table class="rpt-table"><tbody>' +
+      '  <tr><td class="lbl">Age</td><td class="val">' + esc(rep.Age) + ' years</td><td class="lbl">Clinical Presentation</td><td class="val">' + esc(rep.Symptomatic || "-") + '</td></tr>' +
+      '  <tr><td class="lbl">Heart Rate</td><td class="val">' + esc(rep.Heart_Rate) + ' bpm</td><td class="lbl">Systolic BP</td><td class="val">' + esc(rep.Systolic_BP) + ' mmHg</td></tr>' +
+      '  <tr><td class="lbl">SpO2 / Resp. Rate</td><td class="val">' + esc(rep.SpO2_Percent) + '% / ' + esc(rep.Respiratory_Rate || "-") + ' /min</td><td class="lbl">O2 / Vent Support</td><td class="val">' + esc(rep.O2_Support || "Room Air") + '</td></tr>' +
+      '  <tr><td class="lbl">PE Attribution</td><td class="val">' + esc(rep.PE_Attribution || "Yes / Suspected") + '</td><td class="lbl">Arrest / Shock (Cat E)</td><td class="val">' + esc(rep.Cardiopulmonary_Arrest || "No") + '</td></tr>' +
+      '  <tr><td class="lbl">History of Cancer</td><td class="val">' + esc(rep.History_Cancer || "No") + '</td><td class="lbl">Chronic Cardiopulm.</td><td class="val">' + esc(rep.Chronic_Cardiopulmonary || "No") + '</td></tr>' +
+      '  <tr><td class="lbl">Comorbidities</td><td colspan="3">' + esc(rep.Comorbidities || "None recorded") + (rep.Comorbidities_Notes ? ' — <em>Notes: ' + esc(rep.Comorbidities_Notes) + '</em>' : '') + '</td></tr>' +
+      '</tbody></table>' +
+
+      '<div class="sec-title">2. Hemodynamics, Imaging &amp; Cardiac Biomarkers</div>' +
+      '<table class="rpt-table"><tbody>' +
+      '  <tr><td class="lbl">Hemodynamic Status</td><td class="val">' + esc(rep.Hemodynamic_Status || "Stable") + '</td><td class="lbl">End-Organ Hypoperfusion</td><td class="val">' + esc(rep.Hypoperfusion_Signs || "No") + '</td></tr>' +
+      '  <tr><td class="lbl">Clot Location (CTPA)</td><td class="val">' + esc(rep.Clot_Location || "-") + '</td><td class="lbl">RV Dilation (Echo/CTPA)</td><td class="val">' + esc(rep.RV_Dilation_Echo || "No") + '</td></tr>' +
+      '  <tr><td class="lbl">Troponin (Ref &le; 0.02)</td><td class="val">' + esc(formatTropDisplay(rep)) + '</td><td class="lbl">NT-proBNP</td><td class="val">' + esc(rep.NT_proBNP ? rep.NT_proBNP + " pg/mL" : "Not recorded") + '</td></tr>' +
+      '  <tr><td class="lbl">Serum Lactate</td><td colspan="3">' + esc(rep.Serum_Lactate ? rep.Serum_Lactate + " mmol/L" : "Not recorded") + '</td></tr>' +
+      '</tbody></table>' +
+
+      '<div class="sec-title">3. Multidisciplinary PERT Opinions (Chronological)</div>' +
+      opsHtml +
+
+      '<div class="sec-title">4. Final PERT Decision &amp; ICU Consultant Sign-Off</div>' +
+      '<div class="sign-box">' +
+      '  <div style="font-size:12px;margin-bottom:5px;"><strong>Final PERT Intervention Decision:</strong> <span style="font-size:13px;font-weight:800;color:#005632;">' + esc(rep.PERT_Final_Intervention || "-") + '</span></div>' +
+      '  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:11px;">' +
+      '    <div><strong>Electronically Signed Off By:</strong> ' + esc(rep.PERT_Signoff_By || "-") + '</div>' +
+      '    <div><strong>Sign-Off Timestamp (AST):</strong> ' + esc(rep.PERT_Signoff_Timestamp || "-") + '</div>' +
+      '  </div>' +
+      '</div>' +
+
+      '<div class="ftr">' +
+      '  <span>Generated from authenticated KAUH PERT electronic records for HIS upload.</span>' +
+      '  <span>Printed (AST): ' + esc(printedAt) + '</span>' +
+      '</div>' +
+      '<script>window.onload=function(){setTimeout(function(){window.print();},350);};<\/script>' +
+      '</body></html>';
+
+    win.document.open();
+    win.document.write(docHtml);
+    win.document.close();
+  }, function(e) {
+    hideLoader();
+    showToast("Error: " + (e && e.message ? e.message : e));
+  });
+}
 
 function loadMedia(idx) {
   var m = STATE.modalMedia[idx], box = $("mp_" + idx);
@@ -938,6 +1097,7 @@ function closeCase(id) {
     showToast("PERT case signed off & locked."); loadAppData(false);
   }, function(e){ hideLoader(); showToast("Error: " + (e && e.message ? e.message : e)); });
 }
+
 function reopenCase(id) {
   var reason = prompt("Enter the reason for reopening this signed-off case (permanently logged for audit):");
   if (!reason || !reason.trim()) return;
@@ -946,7 +1106,7 @@ function reopenCase(id) {
     hideLoader(); if (!res || !res.ok) { showToast((res && res.error) || "Failed to reopen case."); return; }
     showToast("Case unlocked and returned to Under Discussion."); loadAppData(false);
   }, function(e){ hideLoader(); showToast("Error: " + (e && e.message ? e.message : e)); });
-} 
+}
 
 function initKauh() {
   buildComorbChips(); buildYnButtons();
